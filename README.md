@@ -75,6 +75,7 @@ cd backend
 | `test_passkeys.py` | 12 | passkey set-up, sign-in, user verification, wrong origin or person, counter going backwards, lost-device recovery, demo and honey accounts |
 | `test_scan_reading.py` | 15 | reading a complaint page in English, Hindi and Kannada into the formatted report (native digits, month names in three languages, letter header and closing, Kannada case endings), unclear-field flags from OCR confidence, a PDF original sealed and revealed, the optional Google reader (consent, rate limit, audit without content, failure) |
 | `test_corrections.py` | 4 | change tracking for complaints read from a page: no changes, one corrected field sealed encrypted in the vault with labels only in the audit log and on the case, the reader's version worked out on the server, typed complaints untouched |
+| `test_translation.py` | 7 | Bhashini translation with the service replaced: only de-identified text sent (checked against her real details), tokens kept, kept on the case and not sent twice, Kannada, lost placeholders flagged, service down, who may translate, off by default, long text in pieces |
 | `test_accounts.py` | 14 | argon2id, staff invites, first security admin, text-message code limits, production seeding, keys from the environment |
 
 Browser checks (headless Chrome with a fake camera; builds the web app, then runs the API on the `kavach_test` database):
@@ -90,8 +91,9 @@ the printed public copy (PDF text and metadata), the survivor screens in three l
 invite from link to passkey set-up and sign-in, the supervisor's queue of cases not accepted in time, a transfer
 while the old officer has a reveal open (her view closes; the new officer sees the handover banner), a photo of a
 letter filed without typing in any field, a correction marked and counted (the officer sees only the label), a
-two-page PDF read into the report (with the review screen in three languages and quick exit from it), and the typed
-path end to end.
+two-page PDF read into the report (with the review screen in three languages and quick exit from it), an officer
+translating a Hindi complaint to English through a local Bhashini stand-in (nothing sent contains her identity),
+and the typed path end to end.
 
 ## Deploy
 
@@ -284,7 +286,8 @@ required. Sealed cases must be reopened first. In one transaction:
 - OCR runs in the browser but downloads its engine and language data from a public CDN. Handwriting is weak (see
   "OCR accuracy"); fields from unclear words are flagged for her to check. The Google reader is optional and unmeasured.
 - Calls are simulated. No SMS provider is connected yet: sign-in codes are shown on screen in demo mode, and outside
-  demo mode survivors are sent to the helpline. No translation.
+  demo mode survivors are sent to the helpline. Translation to English (Bhashini) is optional, off by default, and not
+  yet tried against the real service.
 - Device detection on real devices is not yet measured (see Measured). A phone shown for less than a second may be
   missed on a slow computer.
 - The camera guard is a deterrent, not proof: detection runs in the officer's own browser, so a determined insider

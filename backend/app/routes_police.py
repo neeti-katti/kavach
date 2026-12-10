@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import audit, vault
+from . import translate
 from .corrections import LABELS as CORRECTION_LABELS
 from .allocation import OPEN_STATUSES, check_escalations, open_case_count, transfer
 from .camera import camera_required
@@ -240,6 +241,9 @@ def case_sheet(case_id: str, request: Request, user: dict = Depends(police), db:
         # Read from her page: labels of the fields she corrected herself (human-verified). Never the values.
         "corrected_by_survivor": [CORRECTION_LABELS.get(f, f) for f in sheet.get("corrected_by_survivor", [])]
         if "corrected_by_survivor" in sheet else None,
+        # English machine translation of the de-identified text (Hindi/Kannada), made on request and kept.
+        "translation": sheet.get("translation"),
+        "translation_available": translate.enabled() and row["language"] in translate.LANGUAGES,
         "accepted_at": row["accepted_at"],
         "sealed_at": row["sealed_at"],
         "report_summary": row["report_summary"],
@@ -345,6 +349,33 @@ def reveal_value(reveal_id: int, user: dict = Depends(officer_only), db: DB = De
         out["value"] = vault.get_fields(db, r["case_id"], [r["field"]]).get(r["field"])
     audit.log(db, "reveal_viewed", actor=user, case_id=r["case_id"], detail=f"field={r['field']}")
     return out
+
+
+@router.post("/cases/{case_id}/translate")
+def translate_case(case_id: str, request: Request, user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
+    """English for a Hindi or Kannada complaint, through Bhashini. Only the text police already see is sent (her
+    identity is replaced before anything leaves the server). Made once and kept on the case."""
+    row = _load_case(db, case_id, user, request)
+    if user["role"] == "officer" and not row["accepted_at"]:
+        raise HTTPException(409, "Accept the case first.")
+    if row["language"] not in translate.LANGUAGES:
+        raise HTTPException(400, "This complaint is already in English.")
+    sheet = json.loads(row["case_sheet_json"] or "{}")
+    if sheet.get("translation"):
+        return sheet["translation"]
+    if not translate.enabled():
+        raise HTTPException(404, "Translation is not available.")
+    texts = {"narrative": row["narrative_tokenized"], "place": (sheet.get("incident") or {}).get("place"), "accused": sheet.get("accused")}
+    try:
+        out = translate.translate(texts, row["language"])
+    except translate.TranslationUnavailable as e:
+        raise HTTPException(502, str(e)) from e
+    sheet["translation"] = {**{k: out.get(k) for k in texts}, "complete": out["complete"], "from": row["language"],
+                            "provider": "Bhashini", "created_at": now_iso()}
+    db.execute("UPDATE cases SET case_sheet_json = ? WHERE id = ?", (json.dumps(sheet, ensure_ascii=False), case_id))
+    audit.log(db, "case_translated", actor=user, case_id=case_id,
+              detail=f"provider=bhashini from={row['language']} chars={sum(len(v or '') for v in texts.values())} complete={int(out['complete'])}")
+    return sheet["translation"]
 
 
 @router.post("/cases/{case_id}/submit-report")

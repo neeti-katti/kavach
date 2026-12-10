@@ -35,6 +35,10 @@ Kavach reads every setting from the environment. Nothing secret lives in the rep
 | `OCR_PROVIDER` | empty (off) | `google` offers survivors an optional "read it with Google Cloud Vision" box (better on handwriting). Off by default: pages are read on the device. When on, a page is sent to Google only if she ticks the box, which says so. |
 | `GOOGLE_VISION_API_KEY` | empty | API key for Cloud Vision (needed with `OCR_PROVIDER=google`). Keep it in the host's secret settings, never in the repository. |
 | `OCR_SERVER_PAGES_PER_HOUR` | `20` | Pages one person may send to the server reader per hour. |
+| `TRANSLATION_PROVIDER` | empty (off) | `bhashini` lets officers translate Hindi and Kannada complaints to English. Only the de-identified text is sent. |
+| `BHASHINI_USER_ID`, `BHASHINI_API_KEY` | empty | From Bhashini's ULCA portal, My Profile (see "English translation"). Secret settings only. |
+| `BHASHINI_PIPELINE_ID` | `64392f96daac500b55c543cd` | Bhashini's translation pipeline. Bhashini's documentation does not state this id; confirm it in the ULCA portal. |
+| `BHASHINI_CONFIG_URL` | Bhashini's pipeline config address | Change only if Bhashini moves it. |
 | `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS` | `300`, `5` | Code lifetime and wrong tries. |
 | `STAFF_SESSION_HOURS`, `SURVIVOR_SESSION_HOURS` | `8`, `1` | Session lengths. |
 | `ACCEPT_WINDOW_SECONDS` | `120` demo / `7200` | Time an officer has to accept a case before it escalates. |
@@ -164,6 +168,26 @@ Whatever reads the page, the original photo, scan or PDF is sealed in the vault,
 one screen before sending. What she changes from the reader's version is recorded: values sealed in the vault, field
 names in the audit log and on the case.
 
+## English translation (Bhashini)
+
+Officers can translate a Hindi or Kannada complaint to English from the case sheet ("Translate to English"). It is
+off unless `TRANSLATION_PROVIDER=bhashini` and both Bhashini settings are set.
+
+- **What is sent:** only the account, place and accused description as police already see them: her name, phone,
+  address and other identity are replaced by tokens before anything leaves the server, and the tokens travel as
+  neutral markers. Nothing from the vault is sent.
+- **What the officer sees:** English by default once translated, labelled "machine translation from Hindi by
+  Bhashini", with one click back to the original wording. The original stays the record. If the translator drops a
+  marker, the officer is told to read the original for those parts.
+- **Stored:** the English text is kept on the case (it is de-identified, like the text police see), so Bhashini is
+  called once per case. Each translation is audit-logged with the language and length, not the text.
+- **Getting keys:** register at `https://bhashini.gov.in/ulca/user/register`, verify the email, log in, open My
+  Profile, and Generate a key (app name in lower case). The user ID and API key are both shown there.
+- **Terms:** Bhashini's documentation says its API keys are for proof-of-concept use; production use, or charging users,
+  needs an agreement with the Bhashini team (contact via the Bhashini site). Arrange this before real use.
+- **Not measured:** the adapter follows Bhashini's documented pipeline API and is tested against a stand-in, but has
+  not been called against the real service (it needs keys). Translation quality on these complaints is unmeasured.
+
 ## Demo-mode behaviour at a glance
 
 - Synthetic data only: stations, staff, a survivor (`9000000001`), decoy cases, a honey account; `LOAD_DEMO=true` adds
@@ -181,5 +205,7 @@ names in the audit log and on the case.
 - **Device detection on real devices** has not been measured (only the simulated detection and the model's published
   accuracy).
 - **Handwriting.** On-device reading of handwriting is weak; the Google option has not been measured.
+- **Translation against the real Bhashini service** has not been tried (needs keys and, for production, an
+  agreement with Bhashini).
 - **Viewing corrections.** What a survivor corrected is sealed in the vault, but there is no screen to read the values
   yet; officers see only which fields she corrected.

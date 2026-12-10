@@ -102,3 +102,10 @@ OTP_SENDS_PER_HOUR = _int("OTP_SENDS_PER_HOUR", 5, 5)  # per phone number: texts
 OCR_PROVIDER = os.environ.get("OCR_PROVIDER", "").strip().lower()          # "google" or empty
 GOOGLE_VISION_API_KEY = os.environ.get("GOOGLE_VISION_API_KEY", "").strip()
 OCR_SERVER_PAGES_PER_HOUR = _int("OCR_SERVER_PAGES_PER_HOUR", 20, 20)
+# Optional English translation of Hindi/Kannada complaints for officers, via Bhashini (de-identified text only).
+TRANSLATION_PROVIDER = os.environ.get("TRANSLATION_PROVIDER", "").strip().lower()   # "bhashini" or empty
+BHASHINI_USER_ID = os.environ.get("BHASHINI_USER_ID", "").strip()
+BHASHINI_API_KEY = os.environ.get("BHASHINI_API_KEY", "").strip()
+# Bhashini's MeitY translation pipeline; its docs give no id, so this is set from the ULCA portal if it differs.
+BHASHINI_PIPELINE_ID = os.environ.get("BHASHINI_PIPELINE_ID", "64392f96daac500b55c543cd").strip()
+BHASHINI_CONFIG_URL = os.environ.get("BHASHINI_CONFIG_URL", "https://meity-auth.ulcacontrib.org/ulca/apis/v0/model/getModelsPipeline").strip()

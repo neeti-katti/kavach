@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRightLeft, CalendarClock, Check, ClipboardList, Eye, FileCheck, History, KeyRound, Lock, LockKeyhole, MapPin,
+  ArrowLeft, ArrowRightLeft, CalendarClock, Check, ClipboardList, Eye, FileCheck, History, KeyRound, Languages, Lock, LockKeyhole, MapPin,
   Phone, PhoneCall, RotateCcw, ScanLine, Send, ShieldCheck, Siren, UserCheck, Users,
 } from 'lucide-react'
 import { api } from '../../api'
@@ -18,6 +18,40 @@ const NEXT_STEP = {
   investigating: { label: 'Start investigation', icon: ScanLine },
 }
 const LANG_NAME = { en: 'English', hi: 'Hindi', kn: 'Kannada' }
+
+// Hindi or Kannada complaint: English machine translation (Bhashini), made on request, shown labelled, with the
+// original one click away. It is a reading aid, not the record.
+function TranslationBar({ c, showOriginal, setShowOriginal, busy, error, onTranslate }) {
+  const from = LANG_NAME[c.language] ?? c.language
+  if (c.translation) {
+    return (
+      <div className="flex flex-col gap-2 rounded-xl border border-gold/30 bg-gold/[.05] px-4 py-3 text-sm" data-translation="shown">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-text"><Languages size={16} className="text-gold" aria-hidden />
+            {showOriginal ? `Original wording (${from})` : `English: machine translation from ${from} by ${c.translation.provider}`}</span>
+          <div role="group" aria-label="Language shown" className="flex rounded-lg border border-line p-0.5 text-xs">
+            {[['English', false], [from, true]].map(([label, orig]) => (
+              <button key={label} type="button" aria-pressed={showOriginal === orig} onClick={() => setShowOriginal(orig)}
+                className={`rounded-md px-3 py-1 ${showOriginal === orig ? 'bg-surface-2 text-gold-soft ring-1 ring-gold/40' : 'text-muted hover:text-text'}`}>{label}</button>
+            ))}
+          </div>
+        </div>
+        {!showOriginal && <p className="text-xs text-muted">Check names, places, dates and anything you rely on against the original wording. The original is the record.</p>}
+        {!showOriginal && !c.translation.complete && <p className="text-xs text-[#F3C27A]">Some identity placeholders did not come through the translation. Read the original for those parts.</p>}
+      </div>
+    )
+  }
+  if (!c.translation_available) {
+    return <p className="rounded-xl border border-line px-4 py-3 text-xs text-muted">Written in {from}. English translation is not switched on for this deployment.</p>
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white/[.02] px-4 py-3 text-sm">
+      <span className="max-w-xl text-muted">Written in {from}. Translate to English with Bhashini, the Government of India language service. Only the text below is sent, with her identity already replaced.</span>
+      <Button size="sm" variant="secondary" icon={Languages} disabled={busy} onClick={onTranslate}>{busy ? 'Translating…' : 'Translate to English'}</Button>
+      {error && <p role="alert" className="w-full text-xs text-[#FFB4B5]">{error}</p>}
+    </div>
+  )
+}
 
 // A sealed original that is a PDF: drawn page by page as pictures inside the watermarked view (no PDF viewer, so no
 // download or print button).
@@ -99,6 +133,9 @@ export default function CaseSheet() {
   const [form, setForm] = useState({})
   const [callInfo, setCallInfo] = useState(null)
   const [officers, setOfficers] = useState([])
+  const [showOriginal, setShowOriginal] = useState(false)   // translated complaints open in English
+  const [translating, setTranslating] = useState(false)
+  const [translateError, setTranslateError] = useState('')
 
   const load = useCallback(() => api(`/police/cases/${caseId}`).then(setC).catch((e) => setError(e.message)), [caseId])
   useEffect(() => { load() }, [load])
@@ -232,12 +269,28 @@ export default function CaseSheet() {
           <Card>
             <CardHeader icon={ClipboardList} title="Complaint, as police see it" subtitle="The survivor's identity was replaced when she filed it" />
             <div className="flex flex-col gap-5 p-6 text-[15px] leading-relaxed text-text">
-              <TokenText text={c.narrative} />
-              <div className="gold-divider" />
-              <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-[11rem_1fr]">
-                {c.incident?.place && (<><dt className="text-faint">Where it happened</dt><dd><TokenText text={c.incident.place} /></dd></>)}
-                {c.accused && (<><dt className="text-faint">Person responsible</dt><dd><TokenText text={c.accused} /></dd></>)}
-              </dl>
+              {c.language !== 'en' && (
+                <TranslationBar c={c} showOriginal={showOriginal} setShowOriginal={setShowOriginal} busy={translating} error={translateError}
+                  onTranslate={async () => {
+                    setTranslating(true)
+                    setTranslateError('')
+                    try { await api(`/police/cases/${c.id}/translate`, { method: 'POST', body: {} }); setShowOriginal(false); await load() } catch (e) { setTranslateError(e.message) } finally { setTranslating(false) }
+                  }} />
+              )}
+              {(() => {
+                const en = c.translation && !showOriginal ? c.translation : null
+                const lang = en ? 'en' : c.language
+                return (
+                  <>
+                    <div lang={lang} data-showing={en ? 'english' : 'original'}><TokenText text={en ? en.narrative : c.narrative} /></div>
+                    <div className="gold-divider" />
+                    <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-[11rem_1fr]" lang={lang}>
+                      {c.incident?.place && (<><dt className="text-faint">Where it happened</dt><dd><TokenText text={en?.place ?? c.incident.place} /></dd></>)}
+                      {c.accused && (<><dt className="text-faint">Person responsible</dt><dd><TokenText text={en?.accused ?? c.accused} /></dd></>)}
+                    </dl>
+                  </>
+                )
+              })()}
               {c.corrected_by_survivor && (
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted" data-corrected={c.corrected_by_survivor.length}>
                   <span>Read from her page and checked by her.</span>

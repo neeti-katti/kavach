@@ -6,7 +6,7 @@ Seven changes, built in the order 0, 7, 6, 1, 2, 3, 4, 5. Everything earlier sti
 scores (`redaction.py` untouched), the vault, "Survivor A", 60-second watermarked reveals, sealing, the honeypot, the
 audit chain, the three-language survivor screens, quick exit and the look and feel. All data in demo mode is synthetic.
 
-Tests at the end: 184 API tests and 15 browser checks, all passing.
+Tests at the end: 191 API tests and 16 browser checks, all passing.
 
 ### 0. Baseline tests committed
 - The baseline API suites (foundation, police, redaction, camera, attacks) are committed tests, run by `pytest`.
@@ -54,6 +54,12 @@ Tests at the end: 184 API tests and 15 browser checks, all passing.
 - What she changes from the reader's version is worked out on the server. The values are sealed in the vault; only
   field names and a count go to the audit log and the case. Officers see "Corrected by survivor" labels.
 
+### English translation for officers (added after the seven changes)
+- Officers can translate a Hindi or Kannada complaint to English with Bhashini, the Government of India language
+  service. Only the de-identified text is sent; identity tokens travel as markers and are checked on return.
+- Shown labelled as machine translation, with the original one click away; kept on the case, audit-logged without
+  text. Off unless `TRANSLATION_PROVIDER=bhashini` and Bhashini keys are set.
+
 ### Final checks
 - Configuration guide: key generation, WebAuthn set-up, evidence retention, OCR options, demo-mode behaviour.
 - The evidence test hook is now set only in demo mode.
@@ -72,6 +78,8 @@ Tests at the end: 184 API tests and 15 browser checks, all passing.
 - **OCR engine data comes from a public CDN** at first use (the page image itself stays on the device).
 - **Survivor corrections** are sealed but there is no screen to read the values yet.
 - **Evidence capture needs legal and policy sign-off** (data protection, staff consent, retention) before real use.
-- **Calls are simulated**; there is no translation.
+- **Calls are simulated.**
+- **Bhashini translation is untried against the real service** (needs keys). Its free keys are for proof-of-concept
+  use; production needs an agreement with Bhashini. Translation quality is unmeasured.
 - One browser-check run failed to fetch the PDF reader's worker file from the local test server. It has not recurred
   in later runs; the cause is not confirmed.

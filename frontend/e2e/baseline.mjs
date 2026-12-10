@@ -2,6 +2,7 @@
 //   node e2e/baseline.mjs            build the web app first
 //   node e2e/baseline.mjs --no-build use the existing frontend/dist
 import { spawnSync } from 'node:child_process'
+import { createServer } from 'node:http'
 import { writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,7 +12,29 @@ const REASON = 'Recording her statement at the station today'
 // Identity values from the demo story's Hindi complaint (the sealed case with a released public copy).
 const HINDI_IDENTITY = ['पूजा', 'शर्मा', 'रमेश', '9811122233', '9812345670', 'देव नगर', 'बी-41']
 
-const stack = await startStack({ build: !process.argv.includes('--no-build') })
+// A stand-in for Bhashini on this machine (the real service is never contacted by the checks): "translates" by
+// prefixing [English] and keeps whatever it is sent, so the check can see exactly what left the server.
+const bhashiniSeen = []
+const bhashini = createServer((req, res) => {
+  let body = ''
+  req.on('data', (d) => { body += d })
+  req.on('end', () => {
+    const p = JSON.parse(body || '{}')
+    bhashiniSeen.push(body)
+    const port = bhashini.address().port
+    const out = req.url.startsWith('/config')
+      ? { pipelineResponseConfig: [{ taskType: 'translation', config: [{ serviceId: 'svc', language: { sourceLanguage: p.pipelineTasks[0].config.language.sourceLanguage, targetLanguage: 'en' } }] }],
+          pipelineInferenceAPIEndPoint: { callbackUrl: `http://127.0.0.1:${port}/compute`, inferenceApiKey: { name: 'Authorization', value: 'local' } } }
+      : { pipelineResponse: [{ taskType: 'translation', output: p.inputData.input.map((i) => ({ source: i.source, target: i.source ? `[English] ${i.source}` : '' })) }] }
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(out))
+  })
+})
+await new Promise((r) => bhashini.listen(0, '127.0.0.1', r))
+const stack = await startStack({ build: !process.argv.includes('--no-build'), env: {
+  TRANSLATION_PROVIDER: 'bhashini', BHASHINI_USER_ID: 'local-test', BHASHINI_API_KEY: 'local-test',
+  BHASHINI_CONFIG_URL: `http://127.0.0.1:${bhashini.address().port}/config`,
+} })
 const chrome = await launchChrome()
 let failed = 1
 try {
@@ -312,6 +335,21 @@ try {
       }
       return `read with ${conf}% confidence; three languages and quick exit on the review screen`
     }],
+    ['Hindi complaint: the officer translates it to English (Bhashini stand-in); only the de-identified text is sent', async () => {
+      const neha = await login('neha.verma')
+      const hindi = (await api('/police/cases', { token: neha })).data.find((c) => c.language === 'hi')
+      await openAs(base, neha, `/police/cases/${hindi.id}`)
+      await waitFor(`${bodyText}.includes('Translate to English')`, 20_000, 'translate button')
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.includes('Translate to English')).click()")
+      await waitFor("document.querySelector('[data-showing]')?.dataset.showing === 'english'", 20_000, 'English shown')
+      const text = await evaluate(bodyText)
+      assert(text.includes('machine translation from Hindi by Bhashini') && text.includes('The original is the record'), 'translation label missing')
+      const sent = bhashiniSeen.join(' ')
+      for (const v of HINDI_IDENTITY) assert(!sent.includes(v), `${v} was sent to Bhashini`)
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Hindi').click()")
+      await waitFor("document.querySelector('[data-showing]')?.dataset.showing === 'original'", 5_000, 'original shown')
+      return `${hindi.id}: English shown, ${bhashiniSeen.length} calls to the stand-in, no identity in them`
+    }],
     ['Typed path unchanged: no photo, type the complaint, review and send', async () => {
       await openAs(base, await survivor('9000000014'), '/survivor/new')
       try {
@@ -338,5 +376,6 @@ try {
 } finally {
   await chrome.close()
   stack.stop()
+  bhashini.close()
 }
 setTimeout(() => process.exit(failed ? 1 : 0), 500) // open sockets can keep Node alive

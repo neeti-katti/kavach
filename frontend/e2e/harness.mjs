@@ -23,7 +23,7 @@ function killTree(proc) {
 }
 
 /** Build (optional), start the API on a random port with its own data and keys, and load the demo story. */
-export async function startStack({ build = true } = {}) {
+export async function startStack({ build = true, env: extra = {} } = {}) {
   if (build || !existsSync(join(FRONTEND, 'dist', 'index.html'))) {
     const r = spawnSync('npm run build', { cwd: FRONTEND, shell: true, stdio: 'inherit' })
     if (r.status !== 0) throw new Error('web app build failed')
@@ -40,6 +40,7 @@ export async function startStack({ build = true } = {}) {
     MIGRATION_DATABASE_URL: process.env.KAVACH_TEST_OWNER_URL || 'postgresql+psycopg://kavach_owner:kavach_owner_dev@localhost:5433/kavach_test',
     KAVACH_VAULT_KEY: '', KAVACH_LOOKUP_KEY: '', KAVACH_EVIDENCE_KEY: '', KAVACH_KEYS_DIR: join(work, 'keys'), DEMO_MODE: '1',
     KAVACH_FRONTEND_DIST: join(FRONTEND, 'dist'), KAVACH_DEMO_MODE: '1', KAVACH_LOAD_DEMO: '0',
+    ...extra,
   }
   const server = spawn(PYTHON, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(port)], { cwd: BACKEND, env, stdio: 'ignore' })
   const stop = () => { killTree(server); try { rmSync(work, { recursive: true, force: true }) } catch { /* files still held */ } }
