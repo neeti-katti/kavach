@@ -1,7 +1,7 @@
 """Field-level encryption for the identity vault (AES-256-GCM) and keyed lookup hashes.
 
 Keys never live in the database or the repository. In production they come from the environment
-(KAVACH_VAULT_KEY, KAVACH_LOOKUP_KEY: base64 of 32 random bytes), so a copied database alone is unreadable and the
+(KAVACH_VAULT_KEY, KAVACH_LOOKUP_KEY, KAVACH_EVIDENCE_KEY: base64 of 32 random bytes), so a copied database alone is unreadable and the
 same keys survive every redeploy. In demo mode only, a missing key is created as a file in KAVACH_KEYS_DIR.
 Each ciphertext is bound to its row through associated data, so it cannot be swapped onto another case.
 
@@ -19,7 +19,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from .config import DEMO_MODE, KEYS_DIR
 
 KEY_ID = "vault-k1"
-KEY_ENV = {"vault.key": "KAVACH_VAULT_KEY", "lookup.key": "KAVACH_LOOKUP_KEY"}
+KEY_ENV = {"vault.key": "KAVACH_VAULT_KEY", "lookup.key": "KAVACH_LOOKUP_KEY", "evidence.key": "KAVACH_EVIDENCE_KEY"}
 
 
 class MissingKey(RuntimeError):
@@ -51,6 +51,7 @@ def check_keys() -> None:
     """Called at start-up so a missing key stops the server at once instead of failing on the first complaint."""
     _aead()
     _lookup_key()
+    _evidence_aead()
 
 
 @lru_cache(maxsize=1)
@@ -78,6 +79,21 @@ def encrypt_text(text: str, aad: str) -> tuple[bytes, bytes]:
 
 def decrypt_text(nonce: bytes, ciphertext: bytes, aad: str) -> str:
     return decrypt(nonce, ciphertext, aad).decode("utf-8")
+
+
+@lru_cache(maxsize=1)
+def _evidence_aead() -> AESGCM:
+    """Camera evidence has its own key, separate from the identity vault: whoever holds one cannot read the other."""
+    return AESGCM(load_key("evidence.key"))
+
+
+def encrypt_evidence(data: bytes, aad: str) -> tuple[bytes, bytes]:
+    nonce = os.urandom(12)
+    return nonce, _evidence_aead().encrypt(nonce, data, aad.encode("utf-8"))
+
+
+def decrypt_evidence(nonce: bytes, ciphertext: bytes, aad: str) -> bytes:
+    return _evidence_aead().decrypt(bytes(nonce), bytes(ciphertext), aad.encode("utf-8"))
 
 
 def lookup_hash(value: str) -> str:

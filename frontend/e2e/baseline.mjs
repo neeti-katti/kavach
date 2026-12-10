@@ -48,6 +48,27 @@ try {
       assert(alerts.some((a) => a.kind === 'camera' && a.severity === 'high' && a.detail.includes('Kavitha Rao')), 'no HIGH camera alert')
       return `hidden in ${Math.round(t.hidden)} ms, back after ${(t.back / 1000).toFixed(1)} s, HIGH alert raised`
     }],
+    ['Evidence: the simulated detection sends a real still and clip; only the Cyber Cell sees and plays them', async () => {
+      await waitFor('!!window.kavachLastEvidence', 40_000, 'evidence upload')
+      const sent = await evaluate('window.kavachLastEvidence')
+      assert(sent.ok, `upload failed: ${sent.error}`)
+      await waitFor("(window.kavachCameraStats?.() ?? {}).ms > 0", 60_000, 'device detector running')
+      const stats = await evaluate('window.kavachCameraStats()')
+      const kav = await login('kavitha.rao')
+      assert((await api(`/security/evidence/${sent.id}/clip`, { token: kav })).status === 404, 'officer could open evidence')
+      try {
+        await openAs(base, await login('anita.desai'), '/security/alerts')
+        await waitFor("[...document.querySelectorAll('img[data-evidence-still]')].some((i) => i.complete && i.naturalWidth > 0)", 20_000, 'evidence still')
+        await evaluate("document.querySelector('[aria-label=\"Play the evidence clip\"]').click()")
+        await waitFor("(document.querySelector('video[data-evidence-clip]')?.readyState ?? 0) >= 2", 20_000, 'clip playable')
+        const v = await evaluate("(() => { const v = document.querySelector('video[data-evidence-clip]'); return { w: v.videoWidth, h: v.videoHeight } })()")
+        const alert = (await api('/security/alerts', { token: await login('anita.desai') })).data.find((a) => a.evidence?.id === sent.id)
+        assert(alert.evidence.status === 'stored' && alert.evidence.clip_ms >= 2500, `clip ${alert.evidence.clip_ms} ms`)
+        return `${(sent.clipBytes / 1024).toFixed(0)} KB clip, ${(alert.evidence.clip_ms / 1000).toFixed(1)} s at ${v.w}x${v.h}; detector ${stats.ms} ms/frame (${stats.backend})`
+      } finally {
+        await openAs(base, kav, '/police/cases') // the next checks continue as the officer
+      }
+    }],
     ['Reveal reason box keeps a full sentence typed one key at a time', async () => {
       await chrome.navigate(`${base}/police/cases/${caseA}`)
       await waitFor("[...document.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Request')", 20_000, 'Request button')

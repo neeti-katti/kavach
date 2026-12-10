@@ -23,6 +23,8 @@ Kavach reads every setting from the environment. Nothing secret lives in the rep
 | `MIGRATION_DATABASE_URL` | `DATABASE_URL` | The table owner. Runs the migrations at every start-up and grants the app's role what it needs. |
 | `KAVACH_VAULT_KEY` | none | Base64 of 32 random bytes. Encrypts every identity field and file. Lose it and the data is gone; change it and old data cannot be read. |
 | `KAVACH_LOOKUP_KEY` | none | Base64 of 32 random bytes. Keyed hash used to find a survivor by phone number without storing the number. |
+| `KAVACH_EVIDENCE_KEY` | none | Base64 of 32 random bytes. Encrypts camera evidence (stills and clips). Separate from the vault key. |
+| `EVIDENCE_RETENTION_DAYS` | `30` | Camera evidence is deleted this many days after capture unless the Cyber Cell holds it. Fractions allowed. |
 | `PUBLIC_URL` | `http://localhost:5173` | Used to print invite links, and the default passkey site. |
 | `WEBAUTHN_RP_ID` | host name of `PUBLIC_URL` | The site passkeys belong to. A host name, never an IP address. Changing it makes every passkey stop working. |
 | `WEBAUTHN_ORIGINS` | `PUBLIC_URL` | Comma-separated exact addresses the app is opened at. |

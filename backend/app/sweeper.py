@@ -17,6 +17,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 from . import audit
+from . import evidence
 from .allocation import choose_officer, transfer
 from .config import ACCEPT_WINDOW_SECONDS, AUTO_REASSIGN_AFTER_SECONDS, SWEEP_INTERVAL_SECONDS
 from .db import DB, get_db, now_iso
@@ -94,6 +95,8 @@ class Sweeper:
             try:
                 with get_db() as db:
                     sweep(db)
+                with get_db() as db:
+                    evidence.purge(db)  # camera evidence past retention
             except Exception:  # keep running; the next pass tries again
                 log.exception("accept-deadline sweep failed")
 

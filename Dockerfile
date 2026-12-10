@@ -1,6 +1,6 @@
 # Kavach: one container serving the web app and the API.
 #   docker build -t kavach .
-#   docker run -p 8000:8000 -e DATABASE_URL=... -e KAVACH_VAULT_KEY=... -e KAVACH_LOOKUP_KEY=... kavach
+#   docker run -p 8000:8000 -e DATABASE_URL=... -e KAVACH_VAULT_KEY=... -e KAVACH_LOOKUP_KEY=... -e KAVACH_EVIDENCE_KEY=... kavach
 # Settings: docs/configuration.md. Migrations run at start-up.
 
 # 1. Build the web app

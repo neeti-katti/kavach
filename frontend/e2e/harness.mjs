@@ -38,7 +38,7 @@ export async function startStack({ build = true } = {}) {
     // The kavach_test database of the local Postgres (docker compose up -d db); it is emptied and re-seeded.
     DATABASE_URL: process.env.KAVACH_TEST_DATABASE_URL || 'postgresql+psycopg://kavach_app:kavach_app_dev@localhost:5433/kavach_test',
     MIGRATION_DATABASE_URL: process.env.KAVACH_TEST_OWNER_URL || 'postgresql+psycopg://kavach_owner:kavach_owner_dev@localhost:5433/kavach_test',
-    KAVACH_VAULT_KEY: '', KAVACH_LOOKUP_KEY: '', KAVACH_KEYS_DIR: join(work, 'keys'), DEMO_MODE: '1',
+    KAVACH_VAULT_KEY: '', KAVACH_LOOKUP_KEY: '', KAVACH_EVIDENCE_KEY: '', KAVACH_KEYS_DIR: join(work, 'keys'), DEMO_MODE: '1',
     KAVACH_FRONTEND_DIST: join(FRONTEND, 'dist'), KAVACH_DEMO_MODE: '1', KAVACH_LOAD_DEMO: '0',
   }
   const server = spawn(PYTHON, ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(port)], { cwd: BACKEND, env, stdio: 'ignore' })

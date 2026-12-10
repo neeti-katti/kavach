@@ -67,6 +67,7 @@ cd backend
 | `test_police.py` | 30 | allocation, need-to-know views, access isolation, accepting, masked calls, reveals, sealing, supervisor powers, escalation |
 | `test_redaction.py` | 16 | name-only vs Kavach scores, the release gate, copy access, supervisor review, blocked copies, the engine on Hindi and Kannada |
 | `test_camera.py` | 11 | camera heartbeat gate (45 s), camera alerts and their severities, one alert per minute per session |
+| `test_evidence.py` | 10 | evidence from a detection, encryption with its own key, Cyber Cell only (others "not found"), one upload per detection, type/length/size checks, upload window, retention and hold (also by the background sweeper), the WebM reader |
 | `test_attacks.py` | 22 | decoy cases and endpoints, honey credentials, wrong-case lock-out, flood, the security admin's tools, audit tampering |
 | `test_rls.py` | 12 | row-level security queried directly as each role, the app role's limits, the decoy probe, superuser refused |
 | `test_deadline.py` | 11 | accept deadline: one escalation and Cyber Cell alert, no survivor details, the queue, late accept, reassignment skipping officers who timed out, auto-reassign, concurrent sweeps, the background sweeper |
@@ -81,7 +82,8 @@ cd frontend
 npm run test:e2e
 ```
 
-They cover the camera gate (blocked, then allowed), the simulated phone blanking the screen, the reveal reason box,
+They cover the camera gate (blocked, then allowed), the simulated phone blanking the screen, the evidence it
+captures (a real still and clip from the test camera, played on the Cyber Cell's alert), the reveal reason box,
 the printed public copy (PDF text and metadata), the survivor screens in three languages, quick exit, and a staff
 invite from link to passkey set-up and sign-in, the supervisor's queue of cases not accepted in time, and a transfer
 while the old officer has a reveal open (her view closes; the new officer sees the handover banner).
@@ -135,19 +137,45 @@ Other officers and supervisors are listed on the sign-in screen under "Demo acco
 
 ## Camera guard
 
-Officers and supervisors must keep their webcam on while using Kavach. In the browser, a small object detector
-(TensorFlow.js COCO-SSD, in a background worker) looks for a phone pointed at the screen a few times a second; while
-one is in view, and for 3 seconds after, the whole screen is blanked and the security admin gets an alert. A covered
-lens also blanks the screen. If the camera is blocked or turns off, no case information is shown, and the server
-itself refuses police data to any session that has not reported "camera on" in the last 45 seconds. Video is never
-uploaded or recorded; only "camera on" and short event notes reach the server. The security admin and survivors are
-not asked for a camera.
+Officers and supervisors must keep their webcam on while using Kavach. In the browser, an object detector (YOLOv8n
+trained on Open Images V7, Ultralytics, AGPL-3.0; run with ONNX Runtime Web in a background worker; model and runtime
+served by Kavach itself, see `frontend/public/models/README.md`) looks for a **phone, tablet, camera or binoculars**
+pointed at the screen. While one is in view, and for 3 seconds after, the whole screen is blanked and the Cyber Cell
+gets an alert. A covered lens also blanks the screen. If the camera is blocked or turns off, no case information is
+shown, and the server itself refuses police data to any session that has not reported "camera on" in the last 45
+seconds (heartbeat every 10 s, unchanged). The Cyber Cell and survivors are not asked for a camera.
+
+Smart glasses and smartwatches are not detected: the model cannot tell them from ordinary glasses and watches, and
+officers wear glasses.
+
+### Evidence capture
+
+The browser keeps the last ~5 seconds of camera frames **in memory only**. When a device is detected, the first
+detection each minute opens one evidence slot on the server, and the browser records a WebM clip (those 5 seconds,
+then until the device has left view, at most 10 seconds more; 320x240, 5 frames a second) and a JPEG still of the
+frame with the highest confidence, and sends both once. The server checks the files themselves (JPEG still, WebM
+clip whose blocks span at most 20 s, size caps), stores them encrypted with `KAVACH_EVIDENCE_KEY` (separate from the
+identity vault key), linked to the alert and the officer, never to a survivor. Only the Cyber Cell can see evidence
+(thumbnail and playable clip on the alert, with device, confidence, officer, badge, page and time); every other role
+gets "not found", and every view is in the audit log. Evidence is deleted after `EVIDENCE_RETENTION_DAYS` (30) unless
+the Cyber Cell holds it. Nothing is captured when nothing is detected. "Simulate a phone (demo)" runs the whole
+pipeline with the real camera.
+
+**Privacy change.** Before this version, video never left the officer's computer. Now a short clip and a still leave
+it, but only on a detection event, and the officer's camera panel says so. **A legal and policy sign-off (data
+protection, staff consent, retention) is needed before real use.**
 
 ## Measured
 
 `.venv\Scripts\python -m eval.evaluate` runs the redaction engine over 90 synthetic complaints (30 each in English,
 Hindi and Kannada) written for evaluation and not used to tune the rules. Results are in `reports/eval-results.json`
 and the Phase 7 report.
+
+Device detector (480 x 480 input, one WebAssembly thread): about 290 ms a frame natively on this development laptop's
+CPU, a median of 570 ms a frame in Chrome on the same laptop, and 1.2 to 2.7 s a frame in headless Chrome during the
+browser checks (sharing the CPU with the test server). The detector checks one frame at a time, so on a slow computer
+it simply checks less often. Published accuracy for this model is mAP50-95 18.4 over all 601 Open Images classes;
+**accuracy on real phones, tablets and cameras held up to a screen is NOT YET TESTED.**
 
 ## What is where
 
@@ -187,6 +215,8 @@ required. Sealed cases must be reopened first. In one transaction:
 - OCR runs in the browser but downloads its engine and language data from a public CDN; handwriting is weak.
 - Calls are simulated. No SMS provider is connected yet: sign-in codes are shown on screen in demo mode, and outside
   demo mode survivors are sent to the helpline. No translation.
+- Device detection on real devices is not yet measured (see Measured). A phone shown for less than a second may be
+  missed on a slow computer.
 - The camera guard is a deterrent, not proof: detection runs in the officer's own browser, so a determined insider
   with developer tools could fake it, and a phone held at an odd angle or far away can be missed. The detector model
   downloads from Google's public model storage on first use; on a computer without a GPU each check takes a few

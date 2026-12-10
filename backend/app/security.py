@@ -35,13 +35,14 @@ def client_key(request: Request | None) -> tuple[str | None, str | None, str | N
 
 
 def raise_alert(db: DB, kind: str, severity: str, detail: str, actor: dict | None = None,
-                request: Request | None = None, target: str | None = None) -> None:
+                request: Request | None = None, target: str | None = None) -> int:
     _, ip, ua = client_key(request)
-    db.execute(
-        "INSERT INTO alerts(ts, kind, severity, actor_id, ip, detail, target, ua) VALUES (?,?,?,?,?,?,?,?)",
+    alert_id = db.execute(
+        "INSERT INTO alerts(ts, kind, severity, actor_id, ip, detail, target, ua) VALUES (?,?,?,?,?,?,?,?) RETURNING id",
         (now_iso(), kind, severity, actor["id"] if actor else None, ip, detail, target, ua),
-    )
+    ).lastrowid
     audit.log(db, "alert_raised", actor=actor, detail=f"kind={kind} severity={severity} target={target}")
+    return alert_id
 
 
 def lock_account(db: DB, user_id: int, reason: str) -> None:

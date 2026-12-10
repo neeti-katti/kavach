@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import audit
+from . import audit, evidence
 from .auth import require_roles
 from .db import DB, db_dep
 from .routes_decoys import DECOY_PATHS
@@ -85,7 +85,8 @@ def summary(user: dict = Depends(security_only), db: DB = Depends(db_dep, scope=
 @router.get("/alerts")
 def alerts(user: dict = Depends(security_only), db: DB = Depends(db_dep, scope="function")):
     rows = db.execute("SELECT * FROM alerts ORDER BY id DESC LIMIT 100").fetchall()
-    return [{**dict(r), "resolved": bool(r["resolved"]), "actor": _actor(db, r["actor_id"])} for r in rows]
+    ev = evidence.for_alerts(db, [r["id"] for r in rows if r["kind"] == "camera"])
+    return [{**dict(r), "resolved": bool(r["resolved"]), "actor": _actor(db, r["actor_id"]), "evidence": ev.get(r["id"])} for r in rows]
 
 
 @router.post("/alerts/{alert_id}/resolve")

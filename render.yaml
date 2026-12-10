@@ -21,5 +21,7 @@ services:
         generateValue: true
       - key: KAVACH_LOOKUP_KEY
         generateValue: true
+      - key: KAVACH_EVIDENCE_KEY     # camera evidence; separate from the vault key
+        generateValue: true
       - key: PUBLIC_URL
         value: https://kavach-7d8m.onrender.com

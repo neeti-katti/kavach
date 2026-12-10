@@ -1,22 +1,25 @@
 // Camera guard for police screens.
 //
-// Case information is shown only while the officer's webcam is on. The browser looks for a phone pointed at the
-// screen (TensorFlow.js COCO-SSD, run on this computer) and blanks everything while one is in view. Video is never
-// uploaded or recorded: the server only hears "camera on" every few seconds, and a short note when a phone is seen
-// or the camera goes off. Without a recent "camera on" the server refuses police data, so blocking the camera hides
-// everything, not just this page.
+// Case information is shown only while the officer's webcam is on. The browser looks for a phone, tablet, camera or
+// binoculars pointed at the screen (YOLOv8n on Open Images, run on this computer with ONNX Runtime Web) and blanks
+// everything while one is in view. The server hears "camera on" every few seconds and a short note when a device is
+// seen or the camera goes off. Video leaves this computer only on a detection: then a still and a clip of about 5 s
+// before to 10 s after go to the Cyber Cell as evidence (evidenceRecorder.js). Without a recent "camera on" the
+// server refuses police data, so blocking the camera hides everything, not just this page.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Camera, CameraOff, EyeOff, LoaderCircle, LogOut, RotateCcw, ScanFace, ShieldCheck, Smartphone, TriangleAlert } from 'lucide-react'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { canRecordEvidence, createEvidenceRecorder } from './evidenceRecorder'
 import { LogoTile } from './Logo'
 import { Button } from './ui'
 
 const DETECT_EVERY_MS = 450
 const CLEAR_AFTER_MS = 3000     // the screen comes back this long after the phone was last seen
 const HEARTBEAT_MS = 10000
-const PHONE_SCORE = 0.5
+const PHONE_SCORE = 0.5          // device confidence that blanks the screen
+const EVIDENCE_FPS_MS = 200
 const DARK_LUMA = 14            // average brightness (0-255) below which the camera counts as covered
 const COVERED_AFTER_MS = 2500
 
@@ -25,7 +28,7 @@ const detector = { worker: null, state: 'loading', backend: null, listeners: new
 function startDetector() {
   if (detector.worker) return detector
   try {
-    detector.worker = new Worker(new URL('./phoneDetector.worker.js', import.meta.url), { type: 'module' })
+    detector.worker = new Worker(new URL('./deviceDetector.worker.js', import.meta.url), { type: 'module' })
   } catch {
     detector.state = 'unavailable'
     return detector
@@ -95,7 +98,8 @@ function Gate({ state, onRetry }) {
         </div>
         <p className="flex items-start gap-3 rounded-xl border border-gold/25 bg-gold/[.06] px-4 py-3 text-left text-sm text-muted">
           <ShieldCheck size={18} className="mt-0.5 shrink-0 text-gold" aria-hidden />
-          The camera checks for phones pointed at the screen. Video stays on this computer. It is never uploaded or recorded.
+          The camera checks for phones, tablets and cameras pointed at the screen, on this computer. Video stays here unless a
+          device is detected: then a still and a short clip are sent to the Cyber Cell as evidence.
         </p>
         {!busy && (
           <div className="flex flex-wrap justify-center gap-3">
@@ -108,7 +112,9 @@ function Gate({ state, onRetry }) {
   )
 }
 
-function Blank({ reason }) {
+const DEVICE_TEXT = { phone: 'A phone', tablet: 'A tablet', camera: 'A camera', binoculars: 'Binoculars' }
+
+function Blank({ reason, device }) {
   const phone = reason === 'phone'
   return (
     <div className="fixed inset-0 z-[150] grid place-items-center bg-bg px-6" role="alertdialog" aria-labelledby="cam-blank-title">
@@ -119,7 +125,7 @@ function Blank({ reason }) {
         <h1 id="cam-blank-title" className="font-display text-3xl font-semibold text-text">Screen hidden</h1>
         <p className="text-lg text-muted">
           {phone
-            ? 'A phone was seen pointing at this screen. Put it away and the screen comes back. Security has been told.'
+            ? `${DEVICE_TEXT[device] ?? 'A device'} was seen pointing at this screen. Put it away and the screen comes back. Security has been told and evidence was captured.`
             : 'Your camera looks covered. Uncover it and the screen comes back.'}
         </p>
       </div>
@@ -128,7 +134,7 @@ function Blank({ reason }) {
 }
 
 function Dock({ videoRef, detector, alarm, demo, onSimulate }) {
-  const label = detector === 'ready' ? 'Phone check on' : detector === 'loading' ? 'Starting phone check…' : 'Phone check unavailable'
+  const label = detector === 'ready' ? 'Device check on' : detector === 'loading' ? 'Starting device check…' : 'Device check unavailable'
   return (
     <div className="fixed bottom-5 left-5 z-[160] flex items-center gap-3 rounded-2xl border border-line bg-[#150B0D]/95 p-2 pr-4 shadow-[0_10px_30px_-12px_rgba(0,0,0,.8)] backdrop-blur print:hidden lg:left-[292px]">
       <video ref={videoRef} muted playsInline autoPlay aria-label="Your camera preview"
@@ -140,6 +146,7 @@ function Dock({ videoRef, detector, alarm, demo, onSimulate }) {
         <p className={`mt-0.5 flex items-center gap-1.5 ${detector === 'unavailable' ? 'text-[#F3C27A]' : 'text-faint'}`}>
           <ScanFace size={13} aria-hidden />{label}
         </p>
+        <p className="mt-0.5 text-faint">Evidence is captured if a device is detected</p>
         {demo && <button type="button" onClick={onSimulate} className="mt-1 text-gold-soft hover:underline">Simulate a phone (demo)</button>}
       </div>
     </div>
@@ -157,6 +164,9 @@ export function CameraGuard({ children }) {
   const darkSince = useRef(0)
   const phoneRef = useRef(false)
   const statsRef = useRef(null)
+  const deviceRef = useRef('phone')
+  const recorderRef = useRef(null)
+  if (!recorderRef.current) recorderRef.current = createEvidenceRecorder({ onDone: (r) => { window.kavachLastEvidence = r } })
   const [attempt, setAttempt] = useState(0)
   const [cam, setCam] = useState('starting')
   const [ready, setReady] = useState(false)
@@ -170,14 +180,20 @@ export function CameraGuard({ children }) {
     api('/police/camera/event', { method: 'POST', body: { kind, page: pageRef.current, score } }).catch(() => {})
   }, [])
 
-  const sighted = useCallback((score) => {
+  // A device in view: blank at once, tell the server, and if it opens an evidence slot, record the still and clip.
+  const sighted = useCallback((score, device, source) => {
     lastPhone.current = Date.now()
+    const rec = recorderRef.current
+    rec.seen(score, source)
     if (!phoneRef.current) {
       phoneRef.current = true
+      deviceRef.current = device
       setPhone(true)
-      report('phone', score)
+      api('/police/camera/event', { method: 'POST', body: { kind: 'phone', device, page: pageRef.current, score, evidence: canRecordEvidence() && !rec.recording() } })
+        .then((r) => { if (r?.evidence_id) rec.start(r.evidence_id, score, source) })
+        .catch(() => {})
     }
-  }, [report])
+  }, [])
 
   // 1. Turn the camera on (again after "Try again").
   useEffect(() => {
@@ -247,12 +263,13 @@ export function CameraGuard({ children }) {
     const setState = (s) => { detectorRef.current = s; setDetector(s) }
     setState(d.state)
     let busy = 0 // when the frame in the worker was sent; one at a time, so a slow computer simply checks less often
+    const scored = document.createElement('canvas') // a copy of the frame in the worker, for the evidence still
     const onMessage = (data) => {
       if (data.type === 'ready' || data.type === 'error') setState(d.state)
       if (data.type === 'result') {
         busy = 0
-        statsRef.current = { backend: data.backend, ms: data.ms }
-        if (data.phone >= PHONE_SCORE) sighted(data.phone)
+        statsRef.current = { backend: data.backend, ms: data.ms, score: data.score, device: data.device }
+        if (data.score >= PHONE_SCORE) sighted(data.score, data.device ?? 'phone', scored)
       }
     }
     d.listeners.add(onMessage)
@@ -276,6 +293,9 @@ export function CameraGuard({ children }) {
             const ctx = frame.getContext('2d', { willReadFrequently: true })
             ctx.drawImage(v, 0, 0, frame.width, frame.height)
             const image = ctx.getImageData(0, 0, frame.width, frame.height)
+            scored.width = frame.width
+            scored.height = frame.height
+            scored.getContext('2d').drawImage(frame, 0, 0)
             busy = now
             d.worker.postMessage({ type: 'frame', frame: image }, [image.data.buffer])
           }
@@ -286,13 +306,15 @@ export function CameraGuard({ children }) {
         setPhone(false)
       }
     }, DETECT_EVERY_MS)
-    return () => { clearInterval(timer); d.listeners.delete(onMessage) }
+    const rec = recorderRef.current
+    const preroll = setInterval(() => rec.addFrame(videoRef.current), EVIDENCE_FPS_MS) // last ~5 s, in memory only
+    return () => { clearInterval(timer); clearInterval(preroll); rec.stop(); d.listeners.delete(onMessage) }
   }, [cam, sighted])
 
   // Demo only: lets a presenter show the blanking without holding up a phone.
   useEffect(() => {
     if (!demo) return
-    window.kavachSimulatePhone = () => sighted(0.99)
+    window.kavachSimulatePhone = () => sighted(0.99, 'phone', videoRef.current)
     window.kavachCameraStats = () => statsRef.current
     return () => { delete window.kavachSimulatePhone; delete window.kavachCameraStats }
   }, [demo, sighted])
@@ -303,8 +325,8 @@ export function CameraGuard({ children }) {
     <>
       {open && <div className={`contents ${hidden ? 'invisible' : ''}`} aria-hidden={hidden || undefined}>{children}</div>}
       {!open && <Gate state={cam === 'on' ? 'starting' : cam} onRetry={() => setAttempt((a) => a + 1)} />}
-      {open && hidden && <Blank reason={phone ? 'phone' : 'covered'} />}
-      {cam === 'on' && <Dock videoRef={videoRef} detector={detector} alarm={hidden} demo={demo} onSimulate={() => sighted(0.99)} />}
+      {open && hidden && <Blank reason={phone ? 'phone' : 'covered'} device={deviceRef.current} />}
+      {cam === 'on' && <Dock videoRef={videoRef} detector={detector} alarm={hidden} demo={demo} onSimulate={() => sighted(0.99, 'phone', videoRef.current)} />}
     </>
   )
 }

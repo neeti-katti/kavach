@@ -72,6 +72,9 @@ REVEAL_SECONDS = _int("REVEAL_SECONDS", 60, 1800)
 # after the deadline a case moves to the next eligible officer on its own (0 = never; the supervisor decides).
 SWEEP_INTERVAL_SECONDS = _int("SWEEP_INTERVAL_SECONDS", 5, 30)
 AUTO_REASSIGN_AFTER_SECONDS = _int("AUTO_REASSIGN_AFTER_SECONDS", 0, 0)
+# Camera evidence (a still and a short clip, captured only when a device is seen) is deleted after this many days
+# unless the Cyber Cell holds it. Fractions are allowed (0.5 = 12 hours).
+EVIDENCE_RETENTION_DAYS = float(os.environ.get("EVIDENCE_RETENTION_DAYS") or 30)
 
 # Password hashing (argon2id). Lower only for tests.
 ARGON2_MEMORY_KIB = _int("ARGON2_MEMORY_KIB", 65536, 65536)

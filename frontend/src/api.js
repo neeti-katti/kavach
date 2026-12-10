@@ -35,3 +35,11 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   return data
 }
+
+/** Fetch a binary response (evidence still or clip) with the session, as an object URL the caller must revoke. */
+export async function apiBlobUrl(path) {
+  const token = getToken()
+  const res = await fetch(`/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!res.ok) throw new Error(res.status === 404 ? 'Not available.' : `Request failed (${res.status})`)
+  return URL.createObjectURL(await res.blob())
+}

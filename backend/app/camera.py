@@ -1,8 +1,9 @@
 """Camera guard for police screens.
 
 While an officer or supervisor uses Kavach, their browser keeps the webcam on and watches, on the device itself, for
-a phone pointed at the screen. Video never leaves the browser: the server only hears "camera on" every few seconds
-and a short note when a phone is seen or the camera goes off.
+a phone, tablet, camera or binoculars pointed at the screen. The server hears "camera on" every few seconds and a
+short note when a device is seen or the camera goes off. Video leaves the browser only when a device is detected:
+then a still and a short clip go to the Cyber Cell as evidence (see evidence.py).
 
 The server refuses police data to any session that has not reported its camera on recently. Turning the camera off,
 or blocking it, therefore hides everything, not just the page in front of the officer.
@@ -17,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from .auth import _bearer, require_roles
 from .db import DB, db_dep
+from .evidence import open_slot
 from .security import raise_alert
 
 HEARTBEAT_TTL = 45          # seconds a "camera on" report stays valid; the browser sends one every 10 s
@@ -58,7 +60,9 @@ class Heartbeat(BaseModel):
 
 
 class CameraEvent(BaseModel):
-    kind: Literal["phone", "denied", "lost", "no_camera"]
+    kind: Literal["phone", "denied", "lost", "no_camera"]   # "phone" = any device seen (see `device`)
+    device: Literal["phone", "tablet", "camera", "binoculars"] = "phone"
+    evidence: bool = False   # the browser can record a still and a clip for this detection
     page: str | None = Field(default=None, max_length=120)
     score: float | None = Field(default=None, ge=0, le=1)
 
@@ -70,8 +74,9 @@ def heartbeat(body: Heartbeat, request: Request, user: dict = Depends(staff)):
     return {"ok": True, "ttl": HEARTBEAT_TTL}
 
 
+DEVICE_NAMES = {"phone": "Phone", "tablet": "Tablet", "camera": "Camera", "binoculars": "Binoculars"}
 EVENT_TEXT = {
-    "phone": ("high", "Phone seen pointing at the screen of {who}. The screen was blanked."),
+    "phone": ("high", "{device} seen pointing at the screen of {who}. The screen was blanked."),
     "lost": ("medium", "Camera went off during a session for {who}. The screen was blanked."),
     "denied": ("low", "{who} did not allow the camera. No case information was shown."),
     "no_camera": ("low", "No camera found for {who}. No case information was shown."),
@@ -91,11 +96,15 @@ def event(body: CameraEvent, request: Request, user: dict = Depends(staff), db: 
         _last_alert[(key, body.kind)] = now
     severity, text = EVENT_TEXT[body.kind]
     who = f"{user['display_name']} ({user.get('badge') or user['role']})"
-    detail = text.format(who=who)
+    detail = text.format(who=who, device=DEVICE_NAMES[body.device])
     if body.kind == "phone" and body.score is not None:
         detail += f" Confidence {round(body.score * 100)}%."
-    raise_alert(db, "camera", severity, detail, actor=user, request=request, target=body.page)
-    return {"ok": True, "alert": True}
+    alert_id = raise_alert(db, "camera", severity, detail, actor=user, request=request, target=body.page)
+    if body.kind != "phone" or not body.evidence:
+        return {"ok": True, "alert": True}
+    # The first detection each minute gets one evidence slot; the browser fills it with a still and a short clip.
+    evidence_id = open_slot(db, alert_id, user, body.device, body.score, body.page)
+    return {"ok": True, "alert": True, "evidence_id": evidence_id}
 
 
 def forget(request: Request) -> None:

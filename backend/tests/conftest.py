@@ -14,7 +14,7 @@ from pathlib import Path
 _TMP = Path(tempfile.mkdtemp(prefix="kavach-tests-"))
 _APP_URL = os.environ.get("KAVACH_TEST_DATABASE_URL", "postgresql+psycopg://kavach_app:kavach_app_dev@localhost:5433/kavach_test")
 _OWNER_URL = os.environ.get("KAVACH_TEST_OWNER_URL", "postgresql+psycopg://kavach_owner:kavach_owner_dev@localhost:5433/kavach_test")
-for _key in ("KAVACH_VAULT_KEY", "KAVACH_LOOKUP_KEY"):
+for _key in ("KAVACH_VAULT_KEY", "KAVACH_LOOKUP_KEY", "KAVACH_EVIDENCE_KEY"):
     os.environ.pop(_key, None)
 os.environ.update({
     "DATABASE_URL": _APP_URL,

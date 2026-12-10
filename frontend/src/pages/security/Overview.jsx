@@ -41,7 +41,7 @@ export default function SecurityOverview() {
         <Card className="xl:col-span-8">
           <CardHeader icon={Activity} title="Live alert feed" subtitle="Newest first · refreshes every 2 seconds"
             action={<Link to="/security/alerts" className="flex items-center gap-1.5 text-sm text-gold-soft hover:underline">All alerts <ArrowRight size={15} /></Link>} />
-          <AlertFeed alerts={alerts} onResolve={resolve} limit={6} />
+          <AlertFeed alerts={alerts} onResolve={resolve} limit={6} onChange={reload} />
         </Card>
 
         <Card className={`xl:col-span-4 ${firing ? 'border-danger/50' : 'border-ok/25'}`}

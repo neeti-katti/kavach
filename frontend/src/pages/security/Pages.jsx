@@ -26,7 +26,7 @@ export function AlertsPage() {
             </button>
           ))}
         </div>
-        {!alerts ? <div className="p-6"><Skeleton className="h-16" /></div> : <AlertFeed alerts={shown} onResolve={resolve} />}
+        {!alerts ? <div className="p-6"><Skeleton className="h-16" /></div> : <AlertFeed alerts={shown} onResolve={resolve} onChange={reload} />}
       </Card>
     </div>
   )
