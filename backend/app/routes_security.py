@@ -26,6 +26,43 @@ def _actor(db: DB, uid: int | None) -> dict | None:
     return dict(r) if r else None
 
 
+class TransferIn(BaseModel):
+    officer_id: int
+    reason: str = Field(min_length=10, max_length=500)
+
+
+def _transferable(db: DB, case_id: str):
+    """The Cyber Cell sees no case data under row-level security; this lookup runs for the system and returns only
+    the station and officers, never survivor details."""
+    row = db.execute("SELECT * FROM cases WHERE id = ? AND is_canary = 0", (case_id.strip().upper()[:40],)).fetchone()
+    if not row:
+        raise HTTPException(404, "No case with this number.")
+    return row
+
+
+@router.get("/cases/{case_id}/transfer")
+def transfer_options(case_id: str, user: dict = Depends(security_only), db: DB = Depends(db_dep, scope="function")):
+    with db.acting_as("system"):
+        row = _transferable(db, case_id)
+        station = db.execute("SELECT id, name FROM stations WHERE id = ?", (row["station_id"],)).fetchone()
+        current = _actor(db, row["assigned_officer_id"])
+        officers = [dict(o) for o in db.execute(
+            "SELECT id, display_name, badge, gender, on_duty FROM users WHERE role = 'officer' AND station_id = ? AND locked = 0 "
+            "AND is_honey = 0 ORDER BY display_name", (row["station_id"],))]
+    audit.log(db, "transfer_options_viewed", actor=user, case_id=row["id"])
+    return {"id": row["id"], "station": dict(station), "sealed": bool(row["sealed"]), "status": row["status"],
+            "officer": {"id": current["id"], "display_name": current["display_name"], "badge": current["badge"]} if current else None,
+            "officers": officers}
+
+
+@router.post("/cases/{case_id}/transfer")
+def transfer_case(case_id: str, body: TransferIn, user: dict = Depends(security_only), db: DB = Depends(db_dep, scope="function")):
+    from .routes_police import transfer_checked
+    with db.acting_as("system"):
+        row = _transferable(db, case_id)
+        return transfer_checked(db, row, body.officer_id, body.reason, user, "security", "Transferred by Cyber Cell")
+
+
 @router.get("/summary")
 def summary(user: dict = Depends(security_only), db: DB = Depends(db_dep, scope="function")):
     today = datetime.now(timezone.utc).date().isoformat()

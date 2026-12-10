@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import audit, vault
-from .allocation import OPEN_STATUSES, assign, check_escalations, open_case_count
+from .allocation import OPEN_STATUSES, check_escalations, open_case_count, transfer
 from .camera import camera_required
 from .config import REVEAL_SECONDS
 from .db import DB, Row, db_dep, now_iso
@@ -82,11 +82,28 @@ def _load_case(db: DB, case_id: str, user: dict, request: Request | None = None)
     )
     if not allowed:
         audit.log(db, "case_access_denied", actor=user, detail=f"requested={case_id[:40]}")
-        if row is not None or probe == "other":
+        if (row is not None or probe == "other") and not _held_before(db, case_id, user):
             note_wrong_case(db, user, request, case_id)
         db.commit()  # keep the record even though the request fails
         raise HTTPException(404, "Not found")
     return row
+
+
+def _held_before(db: DB, case_id: str, user: dict) -> bool:
+    """An officer opening a case that was transferred away from her (an old link): recorded, but not a wrong-case alarm."""
+    with db.acting_as("system"):
+        return db.execute("SELECT 1 FROM handovers WHERE case_id = ? AND from_officer_id = ? LIMIT 1",
+                          (case_id[:40], user["id"])).fetchone() is not None
+
+
+def _handover(db: DB, case_id: str) -> dict | None:
+    h = db.execute("SELECT * FROM handovers WHERE case_id = ? ORDER BY id DESC LIMIT 1", (case_id,)).fetchone()
+    if not h:
+        return None
+    by = _officer(db, h["by_user_id"]) if h["by_user_id"] else None
+    return {"at": h["created_at"], "from": _officer(db, h["from_officer_id"]), "to": _officer(db, h["to_officer_id"]),
+            "by": {"display_name": by["display_name"], "badge": by["badge"]} if by else None, "by_role": h["by_role"],
+            "reason": h["reason"], "moved": json.loads(h["moved_json"])}
 
 
 def _officer(db: DB, officer_id: int | None) -> dict | None:
@@ -169,7 +186,7 @@ def not_accepted_queue(user: dict = Depends(supervisor_only), db: DB = Depends(d
     Each lists the officers who let it time out, so they are not offered it again."""
     with db.acting_as("system"):
         check_escalations(db)
-    rows = db.execute("SELECT * FROM cases WHERE station_id = ? AND escalated = 1 AND accepted_at IS NULL AND status = 'assigned' "
+    rows = db.execute("SELECT * FROM cases WHERE station_id = ? AND escalated = 1 AND accepted_at IS NULL AND sealed = 0 "
                       "AND is_canary = 0 ORDER BY urgent DESC, is_child DESC, accept_by", (user["station_id"],)).fetchall()
     out = []
     for r in rows:
@@ -205,7 +222,14 @@ def case_sheet(case_id: str, request: Request, user: dict = Depends(police), db:
     reveal_sql = "SELECT * FROM reveals WHERE case_id = ?" + (" AND officer_id = ?" if user["role"] == "officer" else "") + " ORDER BY id DESC"
     reveal_args = (case_id, user["id"]) if user["role"] == "officer" else (case_id,)
     audit.log(db, "case_viewed", actor=user, case_id=case_id)
+    handover = _handover(db, case_id)
+    if user["role"] == "officer" and not row["accepted_at"]:
+        # Not accepted yet: category and area only (plus any reveal clocks handed over, which keep running).
+        return {**_list_item(db, row), "pre_accept": True, "handover": handover,
+                "reveals": [_reveal_out(db, r) for r in db.execute(reveal_sql, reveal_args)]}
     return {
+        "pre_accept": False,
+        "handover": handover,
         **_list_item(db, row),
         "age_group": sheet.get("age_group"),
         "incident": sheet.get("incident", {}),
@@ -305,6 +329,8 @@ def reveal_value(reveal_id: int, user: dict = Depends(officer_only), db: DB = De
     row = _load_case(db, r["case_id"], user)
     if row["sealed"]:
         raise HTTPException(409, "This case is sealed.")
+    if not row["accepted_at"]:  # a handed-over reveal opens only once the new officer accepts; its clock keeps running
+        raise HTTPException(409, "Accept the case first.")
     if r["status"] != "approved":
         raise HTTPException(403, "This detail is not open to you right now.")
     out = {"field": r["field"], "label": REVEALABLE[r["field"]], "expires_at": r["expires_at"], "watermark": f"{user['badge']} · {user['display_name']}"}
@@ -347,20 +373,29 @@ class Decision(BaseModel):
     approve: bool
 
 
-@router.post("/cases/{case_id}/reassign")
-def reassign(case_id: str, body: Reassign, user: dict = Depends(supervisor_only), db: DB = Depends(db_dep, scope="function")):
-    row = _load_case(db, case_id, user)
+def transfer_checked(db: DB, row: Row, officer_id: int, reason: str, actor: dict, by_role: str, label: str) -> dict:
+    """Shared by supervisor reassignment/transfer and the Cyber Cell's transfer: the checks, then allocation.transfer."""
     if row["sealed"]:
-        raise HTTPException(409, "Reopen the case before reassigning it.")
+        raise HTTPException(409, "This case is sealed. Reopen it before transferring it.")
     officer = db.execute("SELECT * FROM users WHERE id = ? AND role = 'officer' AND station_id = ? AND locked = 0 AND is_honey = 0",
-                         (body.officer_id, user["station_id"])).fetchone()
+                         (officer_id, row["station_id"])).fetchone()
     if not officer:
-        raise HTTPException(400, "Choose an officer at your station.")
-    if officer["id"] in timed_out_officers(db, case_id):
+        raise HTTPException(400, "Choose an officer at the case's station.")
+    if officer["id"] in timed_out_officers(db, row["id"]):
         raise HTTPException(409, "This officer did not accept this case in time. Choose another officer.")
-    assign(db, case_id, dict(officer), f"Reassigned by supervisor: {_clean(db, case_id, body.reason)}", actor=user)
-    db.execute("UPDATE reveals SET status = 'expired' WHERE case_id = ? AND status IN ('approved','pending')", (case_id,))
-    return {"ok": True}
+    if officer["id"] == row["assigned_officer_id"]:
+        raise HTTPException(409, "This officer already has the case.")
+    result = transfer(db, row["id"], dict(officer), f"{label}: {_clean(db, row['id'], reason)}", actor, by_role)
+    return {"ok": True, "to": {"display_name": officer["display_name"], "badge": officer["badge"]}, **result}
+
+
+@router.post("/cases/{case_id}/reassign")
+@router.post("/cases/{case_id}/transfer")
+def reassign(case_id: str, body: Reassign, request: Request, user: dict = Depends(supervisor_only), db: DB = Depends(db_dep, scope="function")):
+    """Transfer the case to another officer at the station, at any stage before sealing (also used for overdue cases)."""
+    row = _load_case(db, case_id, user)
+    label = "Transferred by supervisor" if request.url.path.endswith("/transfer") else "Reassigned by supervisor"
+    return transfer_checked(db, row, body.officer_id, body.reason, user, "supervisor", label)
 
 
 @router.post("/cases/{case_id}/reopen")

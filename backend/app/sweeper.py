@@ -17,7 +17,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 from . import audit
-from .allocation import assign, choose_officer
+from .allocation import choose_officer, transfer
 from .config import ACCEPT_WINDOW_SECONDS, AUTO_REASSIGN_AFTER_SECONDS, SWEEP_INTERVAL_SECONDS
 from .db import DB, get_db, now_iso
 from .security import raise_alert
@@ -44,7 +44,8 @@ def sweep(db: DB) -> dict:
     rows = db.execute(
         "SELECT c.id, c.assigned_officer_id, c.assigned_at, c.accept_by, c.is_child, c.urgent, u.display_name, u.badge "
         "FROM cases c JOIN users u ON u.id = c.assigned_officer_id "
-        "WHERE c.status = 'assigned' AND c.accepted_at IS NULL AND c.escalated = 0 AND c.accept_by IS NOT NULL "
+        "WHERE c.status IN ('assigned','statement_scheduled','investigating') AND c.sealed = 0 AND c.accepted_at IS NULL "
+        "AND c.escalated = 0 AND c.accept_by IS NOT NULL "
         "AND c.accept_by < ? AND c.is_canary = 0 ORDER BY c.accept_by FOR UPDATE OF c SKIP LOCKED", (now,)).fetchall()
     for r in rows:
         db.execute("UPDATE cases SET escalated = 1, updated_at = ? WHERE id = ?", (now, r["id"]))
@@ -62,14 +63,14 @@ def sweep(db: DB) -> dict:
         cutoff = (datetime.now(timezone.utc) - timedelta(seconds=AUTO_REASSIGN_AFTER_SECONDS)).isoformat(timespec="seconds")
         late = db.execute(
             "SELECT c.id, c.station_id, c.is_child, u.badge FROM cases c JOIN users u ON u.id = c.assigned_officer_id "
-            "WHERE c.status = 'assigned' AND c.accepted_at IS NULL AND c.escalated = 1 AND c.sealed = 0 AND c.accept_by < ? "
+            "WHERE c.status IN ('assigned','statement_scheduled','investigating') AND c.accepted_at IS NULL AND c.escalated = 1 "
+            "AND c.sealed = 0 AND c.accept_by < ? "
             "AND c.is_canary = 0 ORDER BY c.accept_by FOR UPDATE OF c SKIP LOCKED", (cutoff,)).fetchall()
         for r in late:
             officer, reason = choose_officer(db, r["station_id"], bool(r["is_child"]), exclude=timed_out_officers(db, r["id"]))
             if not officer:
                 continue  # nobody else eligible at this station: it stays in the supervisor's queue
-            assign(db, r["id"], officer, f"Reassigned automatically: {r['badge']} did not accept in time. {reason}")
-            db.execute("UPDATE reveals SET status = 'expired' WHERE case_id = ? AND status IN ('approved','pending')", (r["id"],))
+            transfer(db, r["id"], officer, f"Reassigned automatically: {r['badge']} did not accept in time. {reason}", None, "system")
             audit.log(db, "auto_reassigned", case_id=r["id"], detail=f"from={r['badge']} to={officer['badge']}")
             moved.append(r["id"])
     return {"escalated": escalated, "reassigned": moved}

@@ -77,6 +77,11 @@ export default function ComplaintStatus() {
               {c.officer ? <>{t.officer}: <span className="text-text">{c.officer.display_name}</span></> : t.awaitingOfficer}
             </p>
           </div>
+          {c.officer_changed_at && (
+            <p role="status" className="mt-4 rounded-xl border border-gold/30 bg-gold/10 px-4 py-3 text-sm text-text">
+              {t.officerChanged.replace('{date}', new Date(c.officer_changed_at).toLocaleDateString())}
+            </p>
+          )}
         </Card>
       ))}
     </div>

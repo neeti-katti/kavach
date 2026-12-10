@@ -7,6 +7,7 @@ Rule, in order:
   4. fewest open cases, then the one assigned longest ago
 An unaccepted case escalates to the supervisor after the accept window (sweeper.py).
 """
+import json
 from datetime import datetime, timedelta, timezone
 
 from . import audit
@@ -58,6 +59,44 @@ def assign(db: DB, case_id: str, officer: dict, reason: str, actor: dict | None 
     )
     db.execute("UPDATE users SET last_assigned_at = ? WHERE id = ?", (ts, officer["id"]))
     audit.log(db, "case_assigned", actor=actor, case_id=case_id, detail=f"officer={officer['badge']} reason={reason}")
+
+
+def transfer(db: DB, case_id: str, officer: dict, reason: str, actor: dict | None, by_role: str) -> dict:
+    """Move a case to another officer in one transaction (supervisor reassignment, Cyber Cell transfer, automatic
+    reassignment). The caller has checked the case is not sealed and the officer is eligible.
+
+    - The old officer loses the case at once: every read checks the assigned officer (and row-level security).
+    - Pending and approved reveal requests move to the new officer with their clocks unchanged: an approval with N
+      seconds left still has N seconds left. Nothing the old officer merely viewed moves.
+    - The case keeps its stage (statement scheduled, investigating); the new officer gets a fresh accept window and,
+      until she accepts, sees only category and area while the carried-over reveal clocks keep running.
+    - A handover record and an audit entry say from, to, why, what moved and the time left on each reveal.
+    """
+    now = datetime.now(timezone.utc)
+    case = db.execute("SELECT * FROM cases WHERE id = ? FOR UPDATE", (case_id,)).fetchone()
+    old = db.execute("SELECT id, badge, display_name FROM users WHERE id = ?", (case["assigned_officer_id"],)).fetchone()         if case["assigned_officer_id"] else None
+    moved = []
+    for r in db.execute("SELECT * FROM reveals WHERE case_id = ? AND status IN ('pending','approved') ORDER BY id", (case_id,)):
+        if r["status"] == "approved" and r["expires_at"] and datetime.fromisoformat(r["expires_at"]) <= now:
+            continue  # already over; the lazy expiry marks it
+        left = max(0, int((datetime.fromisoformat(r["expires_at"]) - now).total_seconds())) if r["status"] == "approved" else None
+        moved.append({"reveal": r["id"], "field": r["field"], "status": r["status"], "seconds_left": left})
+    if moved:
+        db.execute("UPDATE reveals SET officer_id = ? WHERE id IN (" + ",".join("?" * len(moved)) + ")",
+                   (officer["id"], *[m["reveal"] for m in moved]))
+    ts = now.isoformat(timespec="seconds")
+    accept_by = (now + timedelta(seconds=ACCEPT_WINDOW_SECONDS)).isoformat(timespec="seconds")
+    db.execute("UPDATE cases SET assigned_officer_id = ?, assigned_at = ?, accepted_at = NULL, accept_by = ?, escalated = 0, "
+               "allocation_reason = ?, updated_at = ? WHERE id = ?", (officer["id"], ts, accept_by, reason, ts, case_id))
+    db.execute("UPDATE users SET last_assigned_at = ? WHERE id = ?", (ts, officer["id"]))
+    db.execute("INSERT INTO handovers(case_id, from_officer_id, to_officer_id, by_user_id, by_role, reason, moved_json, created_at) "
+               "VALUES (?,?,?,?,?,?,?,?)", (case_id, old["id"] if old else None, officer["id"], actor["id"] if actor else None,
+                                            by_role, reason, json.dumps(moved), ts))
+    summary = "; ".join(f"#{m['reveal']} {m['field']} " + (f"{m['seconds_left']}s left" if m["status"] == "approved" else "pending")
+                        for m in moved) or "none"
+    audit.log(db, "case_transferred", actor=actor, case_id=case_id,
+              detail=f"from={old['badge'] if old else '-'} to={officer['badge']} by={by_role} reveals_moved=[{summary}]"[:600])
+    return {"from": dict(old) if old else None, "moved": moved, "accept_by": accept_by}
 
 
 def allocate(db: DB, case_id: str) -> dict | None:

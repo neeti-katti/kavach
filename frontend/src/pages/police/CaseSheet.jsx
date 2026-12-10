@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, CalendarClock, Check, ClipboardList, Eye, FileCheck, History, KeyRound, Lock, LockKeyhole, MapPin,
+  ArrowLeft, ArrowRightLeft, CalendarClock, Check, ClipboardList, Eye, FileCheck, History, KeyRound, Lock, LockKeyhole, MapPin,
   Phone, PhoneCall, RotateCcw, ScanLine, Send, ShieldCheck, Siren, UserCheck, Users,
 } from 'lucide-react'
 import { api } from '../../api'
@@ -21,6 +21,7 @@ const LANG_NAME = { en: 'English', hi: 'Hindi', kn: 'Kannada' }
 
 function RevealModal({ reveal, onClose, user }) {
   const clock = useClock()
+  const toast = useToast()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -29,6 +30,20 @@ function RevealModal({ reveal, onClose, user }) {
     setError('')
     api(`/police/reveals/${reveal.id}/value`).then(setData).catch((e) => setError(e.message))
   }, [reveal])
+  // If the case is transferred (or sealed) while this is open, the grant leaves this officer: close at once.
+  useEffect(() => {
+    if (!reveal) return undefined
+    const t = setInterval(async () => {
+      try {
+        const mine = await api('/police/reveals')
+        if (!mine.some((r) => r.id === reveal.id && r.status === 'approved')) {
+          toast('This detail is no longer open to you. The case may have been transferred.', 'error')
+          onClose()
+        }
+      } catch { /* the next check tries again */ }
+    }, 3000)
+    return () => clearInterval(t)
+  }, [reveal, onClose, toast])
   if (!reveal) return null
   return (
     <Modal open title={reveal.label} onClose={onClose}
@@ -96,12 +111,71 @@ export default function CaseSheet() {
     primary = <Button icon={s.icon} disabled={busy} onClick={() => act(() => api(`/police/cases/${c.id}/status`, { method: 'POST', body: { status: next } }), `${s.label.replace('Mark ', '')}.`)}>{s.label}</Button>
   } else if (officer && active && c.status === 'investigating') primary = <Button icon={FileCheck} onClick={() => { setForm({ summary: '' }); setModal('report') }}>File final report</Button>
   else if (!officer && c.sealed) primary = <Button icon={RotateCcw} onClick={() => { setForm({ reason: '' }); setModal('reopen') }}>Reopen case</Button>
-  else if (!officer) primary = <Button icon={Users} onClick={async () => { setOfficers(await api('/police/officers')); setForm({ officer_id: '', reason: '' }); setModal('reassign') }}>Reassign</Button>
+  else if (!officer) primary = <Button icon={Users} onClick={async () => { setOfficers(await api('/police/officers')); setForm({ officer_id: '', reason: '' }); setModal('reassign') }}>Transfer case</Button>
+
+  const moved = c.handover?.moved ?? []
+  const banner = c.handover && (!officer || c.handover.to?.id === user.id) && (
+    <div role="status" className="rounded-2xl border border-gold/40 bg-gold/10 px-5 py-4 text-sm text-text">
+      <p className="flex items-center gap-2 font-semibold"><ArrowRightLeft size={16} className="text-gold" aria-hidden />
+        Handed over {fmtTime(c.handover.at)}{c.handover.from ? ` from ${c.handover.from.display_name} (${c.handover.from.badge})` : ''} to {c.handover.to.display_name}
+      </p>
+      <p className="mt-1 text-muted">By {c.handover.by ? `${c.handover.by.display_name}` : 'Kavach (automatic)'}. {c.handover.reason}</p>
+      {moved.length > 0 && <p className="mt-1 text-muted">
+        Moved with the case: {moved.map((m) => `${m.field.replace('_', ' ')} (${m.status === 'approved' ? `${m.seconds_left}s left at handover` : 'waiting for approval'})`).join(', ')}.
+        {officer && !c.accepted && ' These clocks keep running until you accept; an approval can run out first.'}
+      </p>}
+    </div>
+  )
+
+  if (c.pre_accept) {
+    return (
+      <div className="flex flex-col gap-6">
+        <Link to="/police/cases" className="flex items-center gap-2 text-sm text-muted hover:text-text"><ArrowLeft size={16} aria-hidden />Back to cases</Link>
+        {banner}
+        <Card className="p-6 lg:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <div>
+              <p className="mb-1 text-xs font-semibold tracking-[.2em] text-gold uppercase">New assignment</p>
+              <p className="font-mono text-3xl tracking-wider text-text">{c.id}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <CaseStatus c={c} />
+                {c.urgent && <StatusPill tone="alert">Urgent</StatusPill>}
+                {c.is_child && <StatusPill tone="info">Child survivor</StatusPill>}
+              </div>
+            </div>
+            {primary}
+          </div>
+          <div className="gold-divider my-6" />
+          <dl className="grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
+            <div><dt className="flex items-center gap-2 text-faint"><MapPin size={15} aria-hidden />Area</dt><dd className="mt-1 text-text">{c.area}</dd></div>
+            <div><dt className="flex items-center gap-2 text-faint"><ShieldCheck size={15} aria-hidden />Category</dt><dd className="mt-1 text-text">{c.category === 'child_victim' ? 'Sexual offence, child victim' : 'Sexual offence'}</dd></div>
+            <div><dt className="flex items-center gap-2 text-faint"><UserCheck size={15} aria-hidden />Accept within</dt>
+              <dd className="mt-1">{c.escalated ? <StatusPill tone="alert">Escalated</StatusPill> : c.accept_by && <CountdownChip expiresAt={c.accept_by} onExpire={load} />}</dd></div>
+          </dl>
+          <p className="mt-6 text-sm text-muted">Accept the case to see the complaint. Until then you see only its category and area.</p>
+        </Card>
+        {c.reveals.some((r) => r.status === 'approved' || r.status === 'pending') && (
+          <Card>
+            <CardHeader icon={Eye} title="Handed-over requests" subtitle="Their clocks are running now" />
+            <ul className="flex flex-col gap-2 p-4 text-sm">
+              {c.reveals.filter((r) => r.status === 'approved' || r.status === 'pending').map((r) => (
+                <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5">
+                  <span className="text-text">{r.label}</span>
+                  {r.status === 'approved' ? <CountdownChip expiresAt={r.expires_at} onExpire={load} /> : <StatusPill tone="warn">With supervisor</StatusPill>}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <Link to={officer ? '/police/cases' : '/police/allocation'} className="flex items-center gap-2 text-sm text-muted hover:text-text"><ArrowLeft size={16} aria-hidden />Back to cases</Link>
 
+      {banner}
       <Card className="p-6 lg:p-8">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div>
@@ -269,15 +343,19 @@ export default function CaseSheet() {
         </div>
       </Modal>
 
-      <Modal open={modal === 'reassign'} title="Reassign case" onClose={() => setModal(null)}
+      <Modal open={modal === 'reassign'} title="Transfer case" onClose={() => setModal(null)}
         actions={<><Button variant="ghost" onClick={() => setModal(null)}>Cancel</Button>
-          <Button icon={Users} disabled={busy || !form.officer_id || (form.reason ?? '').trim().length < 10}
-            onClick={() => act(() => api(`/police/cases/${c.id}/reassign`, { method: 'POST', body: { officer_id: Number(form.officer_id), reason: form.reason } }), 'Case reassigned.')}>Reassign</Button></>}>
+          <Button icon={ArrowRightLeft} disabled={busy || !form.officer_id || (form.reason ?? '').trim().length < 10}
+            onClick={() => act(() => api(`/police/cases/${c.id}/transfer`, { method: 'POST', body: { officer_id: Number(form.officer_id), reason: form.reason } }), 'Case transferred.')}>Transfer</Button></>}>
         <div className="flex flex-col gap-4">
+          <p className="rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-[#F3C27A]">
+            {c.officer?.display_name ?? 'The current officer'} loses the case at once. Open and pending identity requests move to the new officer with
+            the time they have left; their clocks keep running until the new officer accepts.
+          </p>
           <Field label="New officer" id="ra-officer">
             <select id="ra-officer" className={inputClass} value={form.officer_id ?? ''} onChange={(e) => setForm({ ...form, officer_id: e.target.value })}>
               <option value="">Choose an officer</option>
-              {officers.filter((o) => o.on_duty && !o.locked).map((o) => <option key={o.id} value={o.id}>{o.display_name} · {o.open_cases} open{o.gender === 'F' ? ' · woman officer' : ''}{o.child_trained ? ' · child-trained' : ''}</option>)}
+              {officers.filter((o) => o.on_duty && !o.locked && o.id !== c.officer?.id).map((o) => <option key={o.id} value={o.id}>{o.display_name} · {o.open_cases} open{o.gender === 'F' ? ' · woman officer' : ''}{o.child_trained ? ' · child-trained' : ''}</option>)}
             </select>
           </Field>
           <Field label="Reason" id="ra-reason" hint="At least 10 characters. Recorded in the audit log.">

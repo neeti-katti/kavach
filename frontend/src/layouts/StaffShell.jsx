@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Bell, ChevronDown, UserCog, ClipboardCheck, Eye, FileCheck, FolderOpen, LayoutDashboard, Lock, LogOut, Menu, Radar,
+  ArrowRightLeft, Bell, ChevronDown, UserCog, ClipboardCheck, Eye, FileCheck, FolderOpen, LayoutDashboard, Lock, LogOut, Menu, Radar,
   ScrollText, Search, Siren, Users, X,
 } from 'lucide-react'
 import { useAuth } from '../auth'
@@ -28,6 +28,7 @@ const NAV = {
     { to: '/security/locked', label: 'Locked accounts', icon: Lock },
     { to: '/security/decoys', label: 'Decoys', icon: Radar },
     { to: '/security/audit', label: 'Audit log', icon: ScrollText },
+    { to: '/security/transfer', label: 'Transfer a case', icon: ArrowRightLeft },
     { to: '/security/accounts', label: 'Accounts', icon: UserCog },
   ],
 }

@@ -6,6 +6,7 @@ import SurvivorShell from './layouts/SurvivorShell'
 import Login from './pages/Login'
 import Invite from './pages/Invite'
 import AccountsPage from './pages/security/Accounts'
+import TransferPage from './pages/security/Transfer'
 import PrintCopy from './pages/PrintCopy'
 import Copies from './pages/police/Copies'
 import RedactionStudio from './pages/police/RedactionStudio'
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="decoys" element={<DecoysPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="accounts" element={<AccountsPage />} />
+        <Route path="transfer" element={<TransferPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

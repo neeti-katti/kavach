@@ -111,7 +111,7 @@ def ensure_honey() -> None:
         )
 
 
-TABLES = ["accept_timeouts", "webauthn_challenges", "passkeys", "invites", "public_copies", "calls", "reveals", "vault_files", "vault_fields", "alerts", "audit_log", "challenges", "sessions",
+TABLES = ["handovers", "accept_timeouts", "webauthn_challenges", "passkeys", "invites", "public_copies", "calls", "reveals", "vault_files", "vault_fields", "alerts", "audit_log", "challenges", "sessions",
           "cases", "case_counters", "blocked_clients", "users", "stations"]
 
 

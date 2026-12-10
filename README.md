@@ -70,6 +70,7 @@ cd backend
 | `test_attacks.py` | 22 | decoy cases and endpoints, honey credentials, wrong-case lock-out, flood, the security admin's tools, audit tampering |
 | `test_rls.py` | 12 | row-level security queried directly as each role, the app role's limits, the decoy probe, superuser refused |
 | `test_deadline.py` | 11 | accept deadline: one escalation and Cyber Cell alert, no survivor details, the queue, late accept, reassignment skipping officers who timed out, auto-reassign, concurrent sweeps, the background sweeper |
+| `test_transfer.py` | 14 | transfer: old officer locked out, open and pending reveals moved with their time left, new watermark, pre-accept view, expiry before accepting, sealed refusal, Cyber Cell transfer, handover record, survivor's page |
 | `test_passkeys.py` | 12 | passkey set-up, sign-in, user verification, wrong origin or person, counter going backwards, lost-device recovery, demo and honey accounts |
 | `test_accounts.py` | 14 | argon2id, staff invites, first security admin, text-message code limits, production seeding, keys from the environment |
 
@@ -82,7 +83,8 @@ npm run test:e2e
 
 They cover the camera gate (blocked, then allowed), the simulated phone blanking the screen, the reveal reason box,
 the printed public copy (PDF text and metadata), the survivor screens in three languages, quick exit, and a staff
-invite from link to passkey set-up and sign-in, and the supervisor's queue of cases not accepted in time.
+invite from link to passkey set-up and sign-in, the supervisor's queue of cases not accepted in time, and a transfer
+while the old officer has a reveal open (her view closes; the new officer sees the handover banner).
 
 ## Deploy
 
@@ -160,6 +162,22 @@ samples/           synthetic complaint pages for OCR
 
 The database is Postgres (schema in `backend/alembic/versions/`). Production keys come from the environment; in demo
 mode missing keys are created in `backend/keys/`, which is never committed.
+
+## Transferring a case
+
+A supervisor (on the case sheet, **Transfer case**) or the Cyber Cell (**Transfer a case**, by case number, without
+seeing any case details) can move a case to another officer at its station at any stage before sealing; a reason is
+required. Sealed cases must be reopened first. In one transaction:
+
+- The old officer loses the case at once. Every read refuses her; an open reveal view closes within about 3 seconds.
+  Opening an old link is recorded but does not count as a wrong-case attempt.
+- Pending and approved reveal requests move to the new officer with their clocks unchanged; the watermark shows her
+  name and badge. Expired or used requests stay with the old officer.
+- The case keeps its stage. The new officer gets a fresh accept window and, until she accepts, sees only category and
+  area plus the handed-over requests and their timers. **Those timers keep running; an approval can expire before she
+  accepts.** The banner says so.
+- The audit log records from, to, who, why and the seconds left on each moved reveal. The new officer sees a handover
+  banner; the survivor's tracking page shows her new officer and the date, never the reason.
 
 ## Limits
 

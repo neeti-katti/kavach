@@ -87,6 +87,12 @@ def _decode_scan(data_url: str) -> tuple[str, bytes]:
     return m.group(1), data
 
 
+def _last_handover(db: DB, case_id: str) -> str | None:
+    """When her case last moved to another officer (shown on her tracking page). Nothing about why."""
+    h = db.execute("SELECT created_at FROM handovers WHERE case_id = ? ORDER BY id DESC LIMIT 1", (case_id,)).fetchone()
+    return h["created_at"] if h else None
+
+
 def _public_case(db: DB, row: Row) -> dict:
     station = db.execute("SELECT name FROM stations WHERE id = ?", (row["station_id"],)).fetchone()
     officer = None
@@ -100,6 +106,7 @@ def _public_case(db: DB, row: Row) -> dict:
         "urgent": bool(row["urgent"]),
         "station": station["name"] if station else None,
         "officer": officer,
+        "officer_changed_at": _last_handover(db, row["id"]),
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }

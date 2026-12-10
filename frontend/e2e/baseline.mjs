@@ -170,6 +170,26 @@ try {
       assert(alerts.some((a) => a.kind === 'not_accepted' && a.target === caseB), 'no "Case not accepted" alert')
       return `${caseB} moved to SI Rohit Sharma`
     }],
+    ['Transfer during an open reveal: the old officer\'s view closes, the new officer gets the banner and a category-and-area view', async () => {
+      const kav = await login('kavitha.rao')
+      const req = await api(`/police/cases/${caseA}/reveals`, { body: { field: 'name', task: 'record_statement', reason: 'Recording her statement at the station today' }, token: kav })
+      await openAs(base, kav, `/police/cases/${caseA}`)
+      await waitFor("[...document.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Open')", 20_000, 'Open button')
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Open').click()")
+      await waitFor(`${bodyText}.includes('Kavya Rao')`, 10_000, 'revealed value')
+      const moved = await api(`/police/cases/${caseA}/transfer`, { body: { officer_id: (await api('/police/officers', { token: await login('prakash.reddy') })).data.find((o) => o.badge === 'KA-4518').id, reason: 'Taking the statement needs the day shift' }, token: await login('prakash.reddy') })
+      assert(moved.status === 200, `transfer failed: ${moved.status}`)
+      const t0 = Date.now()
+      await waitFor(`!${bodyText}.includes('Kavya Rao')`, 8_000, 'revealed value removed after transfer')
+      const closedIn = Date.now() - t0
+      await openAs(base, await login('meena.iyer'), `/police/cases/${caseA}`)
+      await waitFor(`${bodyText}.includes('Handed over') && ${bodyText}.includes('Accept the case to see the complaint')`, 20_000, 'banner and pre-accept view')
+      const text = await evaluate(bodyText)
+      assert(text.includes('Insp. Kavitha Rao (KA-4412)') && text.includes('keep running until you accept'), 'banner text incomplete')
+      assert(!text.includes('Complaint, as police see it'), 'complaint shown before accepting')
+      assert(text.toLowerCase().includes('handed-over requests'), 'running reveal clock not shown')
+      return `view closed ${(closedIn / 1000).toFixed(1)} s after the transfer; reveal #${req.data.id} moved`
+    }],
   ])
 } finally {
   await chrome.close()
