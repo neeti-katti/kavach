@@ -90,7 +90,9 @@ container. After changing `backend/db/init`, run `docker compose down -v` first 
 
 ## Setting up a real deployment
 
-1. Set `DEMO_MODE=false`, the two database URLs, both keys, `PUBLIC_URL` and `BOOTSTRAP_TOKEN`.
+1. Set `DEMO_MODE=false`, the two database URLs, the three keys (`KAVACH_VAULT_KEY`, `KAVACH_LOOKUP_KEY`,
+   `KAVACH_EVIDENCE_KEY`), `PUBLIC_URL` and `BOOTSTRAP_TOKEN`. Generate each key with
+   `python -c "import base64, os; print(base64.b64encode(os.urandom(32)).decode())"` and keep a copy offline.
 2. Import the stations (from a shell with the same settings):
    ```bash
    cd backend
@@ -124,11 +126,60 @@ Google Password Manager) report a counter of 0, which is allowed.
 **Lost or new device:** Security > Accounts > "New device link". The link (24 hours, once) sets up a passkey on the
 new device, removes the old passkeys and ends open sessions. Confirm who is asking before sending it.
 
+**Set-up:** passkeys need HTTPS (or `localhost`) and a real host name. `WEBAUTHN_RP_ID` is that host name (for
+example `kavach-7d8m.onrender.com`); `WEBAUTHN_ORIGINS` lists the exact addresses staff open, with `https://`. Moving
+to another domain later means every officer sets up a new passkey (use "New device link"), so choose the final
+domain before inviting staff.
+
 **Demo mode:** the demo staff have no passkey and keep the on-screen code; signed-in staff can add one
 (`POST /api/auth/passkeys`), after which only the passkey works. The honey account never has one. Tests use a software
 authenticator (`backend/tests/soft_authenticator.py`) and the browser checks use Chrome's virtual authenticator.
+
+## Camera evidence and retention
+
+When the camera guard sees a phone, tablet, camera or binoculars, the officer's browser sends the peak still (JPEG)
+and a short clip (WebM, 5 s before to about 3 s after, at most 10 s, 320x240, no sound). They are encrypted with
+`KAVACH_EVIDENCE_KEY` and only the Cyber Cell can view them; to everyone else they do not exist.
+
+- **Retention:** deleted `EVIDENCE_RETENTION_DAYS` days after capture (default 30) by the background sweeper. The
+  files are wiped and the record keeps only that it existed and when it was deleted (audit `evidence_deleted`).
+- **Hold:** the Cyber Cell can hold an item (an investigation, a complaint); held items are never deleted until
+  released. Holding and releasing are audit-logged.
+- **Missing uploads:** a detection whose files never arrive within 5 minutes is marked "missing"; the alert stays.
+- **Policy:** the retention period and capturing staff on camera need **legal and policy sign-off** (data protection,
+  staff consent, notice) before real use. Staff are told on the camera screen that evidence is captured on detection.
+
+## Reading complaint pages (OCR)
+
+| Option | Setting | Where the page goes | Notes |
+|---|---|---|---|
+| On the device (default) | nothing | Nowhere: read in the browser with tesseract.js | Engine and language data download from a public CDN at first use. Good on print, weak on handwriting. |
+| Google Cloud Vision (optional) | `OCR_PROVIDER=google`, `GOOGLE_VISION_API_KEY` | To Google, page by page, only if she ticks the box that says so | Better on handwriting. Paid per page after a free tier; `OCR_SERVER_PAGES_PER_HOUR` limits each person. Kavach keeps nothing from this step; each use is audit-logged without content. **Not measured yet**: needs a key. |
+
+To switch Google on: create a Google Cloud project, enable the Cloud Vision API, create an API key restricted to that
+API (and to the server's address if possible), and set both settings in the host's secret settings. Whether pages from
+survivors may go to Google at all is a policy decision for the deploying agency.
+
+Whatever reads the page, the original photo, scan or PDF is sealed in the vault, and the survivor checks the report on
+one screen before sending. What she changes from the reader's version is recorded: values sealed in the vault, field
+names in the audit log and on the case.
+
+## Demo-mode behaviour at a glance
+
+- Synthetic data only: stations, staff, a survivor (`9000000001`), decoy cases, a honey account; `LOAD_DEMO=true` adds
+  the three-case story.
+- Sign-in codes appear on screen; demo staff without a passkey use an on-screen code.
+- Short timers: 2 minutes to accept, 60-second reveals.
+- Missing keys are created as files in `KAVACH_KEYS_DIR` (never committed).
+- Demo-only helpers: "Sample page" buttons, "Fill sample details", the simulated phone detection, and test hooks the
+  browser checks use. None of these exist outside demo mode.
 
 ## Not done yet
 
 - **Text messages.** No SMS provider is connected. Outside demo mode survivors are told to call the helpline. Twilio
   or MSG91 plug into `backend/app/sms.py`; either needs DLT registration of the sender ID and message template in India.
+- **Device detection on real devices** has not been measured (only the simulated detection and the model's published
+  accuracy).
+- **Handwriting.** On-device reading of handwriting is weak; the Google option has not been measured.
+- **Viewing corrections.** What a survivor corrected is sealed in the vault, but there is no screen to read the values
+  yet; officers see only which fields she corrected.

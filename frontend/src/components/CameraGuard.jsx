@@ -166,7 +166,8 @@ export function CameraGuard({ children }) {
   const statsRef = useRef(null)
   const deviceRef = useRef('phone')
   const recorderRef = useRef(null)
-  if (!recorderRef.current) recorderRef.current = createEvidenceRecorder({ onDone: (r) => { window.kavachLastEvidence = r } })
+  const demoRef = useRef(false)  // demo only: the browser checks read the last upload's result
+  if (!recorderRef.current) recorderRef.current = createEvidenceRecorder({ onDone: (r) => { if (demoRef.current) window.kavachLastEvidence = r } })
   const [attempt, setAttempt] = useState(0)
   const [cam, setCam] = useState('starting')
   const [ready, setReady] = useState(false)
@@ -174,7 +175,7 @@ export function CameraGuard({ children }) {
   const [phone, setPhone] = useState(false)
   const [covered, setCovered] = useState(false)
   const [demo, setDemo] = useState(false)
-  useEffect(() => { api('/demo/accounts').then(() => setDemo(true)).catch(() => {}) }, [])
+  useEffect(() => { api('/demo/accounts').then(() => { demoRef.current = true; setDemo(true) }).catch(() => {}) }, [])
 
   const report = useCallback((kind, score) => {
     api('/police/camera/event', { method: 'POST', body: { kind, page: pageRef.current, score } }).catch(() => {})

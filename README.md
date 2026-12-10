@@ -22,7 +22,7 @@ python -m venv .venv
 ```
 
 With no `DATABASE_URL` set, the API runs in demo mode against the local Postgres and creates the tables itself.
-Every setting is described in [docs/configuration.md](docs/configuration.md).
+Every setting is described in [docs/configuration.md](docs/configuration.md); what changed in v2 and the limits still open are in [CHANGELOG.md](CHANGELOG.md).
 
 ```bash
 cd frontend
