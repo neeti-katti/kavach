@@ -69,7 +69,8 @@ def _expire_reveals(db: DB) -> None:
 
 def _load_case(db: DB, case_id: str, user: dict, request: Request | None = None) -> Row:
     row = db.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()
-    if row is not None and row["is_canary"]:
+    probe = None if row is not None else db.case_probe(case_id)  # a row the database hides from this person
+    if probe == "decoy" or (row is not None and row["is_canary"]):
         # A decoy case: it is never listed or linked, so opening it means someone is browsing or enumerating.
         trip_canary(db, user, request, case_id)
         db.commit()
@@ -80,7 +81,7 @@ def _load_case(db: DB, case_id: str, user: dict, request: Request | None = None)
     )
     if not allowed:
         audit.log(db, "case_access_denied", actor=user, detail=f"requested={case_id[:40]}")
-        if row is not None:
+        if row is not None or probe == "other":
             note_wrong_case(db, user, request, case_id)
         db.commit()  # keep the record even though the request fails
         raise HTTPException(404, "Not found")
@@ -123,7 +124,8 @@ def _require_active(row: Row) -> None:
 
 @router.get("/summary")
 def summary(user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
-    check_escalations(db)
+    with db.acting_as("system"):
+        check_escalations(db)
     _expire_reveals(db)
     marks = ",".join("?" * len(OPEN_STATUSES))
     if user["role"] == "officer":
@@ -147,7 +149,8 @@ def summary(user: dict = Depends(police), db: DB = Depends(db_dep, scope="functi
 
 @router.get("/cases")
 def list_cases(q: str | None = None, user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
-    check_escalations(db)
+    with db.acting_as("system"):
+        check_escalations(db)
     if user["role"] == "officer":
         sql, args = "SELECT * FROM cases WHERE assigned_officer_id = ? AND is_canary = 0", [user["id"]]
     else:
@@ -173,7 +176,8 @@ def station_officers(user: dict = Depends(supervisor_only), db: DB = Depends(db_
 
 @router.get("/cases/{case_id}")
 def case_sheet(case_id: str, request: Request, user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
-    check_escalations(db)
+    with db.acting_as("system"):
+        check_escalations(db)
     _expire_reveals(db)
     row = _load_case(db, case_id, user, request)
     sheet = json.loads(row["case_sheet_json"] or "{}")

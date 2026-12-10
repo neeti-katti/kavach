@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import crypto
 from .config import FRONTEND_DIST, LOAD_DEMO_ON_START
-from .db import get_db, init_schema
+from .db import check_role, get_db, init_schema
 from .camera import router as camera_router
 from .routes_auth import demo_router, router as auth_router
 from .routes_copies import router as copies_router
@@ -27,6 +27,7 @@ mimetypes.add_type("image/webp", ".webp")  # slim container images do not know .
 async def lifespan(_app: FastAPI):
     crypto.check_keys()  # stop at once if a production key is missing
     init_schema()  # migrations run on every start (as the table owner)
+    check_role()  # refuse a database role that skips row-level security
     seed_if_empty()
     ensure_honey()
     if LOAD_DEMO_ON_START:

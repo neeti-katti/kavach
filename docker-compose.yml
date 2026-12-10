@@ -1,13 +1,13 @@
 # Local Postgres for development and tests (synthetic data only).
 #   docker compose up -d db
-# Creates two databases: kavach (development) and kavach_test (pytest), and the app's login role (see backend/db/init).
+# Creates two databases, kavach (development) and kavach_test (tests), and two roles (see backend/db/init).
+# After changing backend/db/init: docker compose down -v && docker compose up -d db (wipes local data).
 services:
   db:
     image: postgres:16  # Neon and Render both run 16+; the schema uses nothing newer
     environment:
-      POSTGRES_USER: kavach_owner
-      POSTGRES_PASSWORD: kavach_owner_dev
-      POSTGRES_DB: kavach
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_dev
     ports:
       - "5433:5432"
     volumes:

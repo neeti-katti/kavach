@@ -115,6 +115,22 @@ class DB:
                                "set_config('kavach.station_id', :s, true)"),
                           {"r": a["role"], "u": str(a.get("user_id") or ""), "s": a.get("station_id") or ""})
 
+    @contextmanager
+    def acting_as(self, role: str):
+        """Do one piece of work for the system rather than the signed-in person (e.g. choosing an officer for a new
+        complaint means counting other officers' cases, which the survivor may not see)."""
+        saved = self.actor
+        self.set_actor(role)
+        try:
+            yield self
+        finally:
+            self.actor = saved
+            self._apply_actor()
+
+    def case_probe(self, case_id: str) -> str | None:
+        """For a case this person cannot see: 'decoy', 'other' (someone else's) or None (no such case). No case data."""
+        return self.conn.execute(text("SELECT kavach_case_probe(:c)"), {"c": case_id}).scalar()
+
     def commit(self) -> None:
         if self.conn.in_transaction():
             self.conn.commit()
@@ -146,6 +162,21 @@ def db_dep():
     fast client could act on a response (e.g. verify a sign-in code) before the data behind it is saved."""
     with get_db("auth") as db:
         yield db
+
+
+def check_role(url: str | None = None) -> None:
+    """Row-level security means nothing if the app's database role skips it (a superuser, or BYPASSRLS).
+    Outside demo mode the server refuses to start; in demo mode it warns."""
+    import logging
+    from .config import DEMO_MODE
+    with engine(url).connect() as conn:
+        name, bypass = conn.execute(text("SELECT current_user, rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user")).one()
+    if bypass:
+        message = (f"Database role {name!r} bypasses row-level security (superuser or BYPASSRLS). "
+                   "Connect the API as an ordinary role; see docs/configuration.md.")
+        if not DEMO_MODE:
+            raise RuntimeError(message)
+        logging.getLogger("kavach").warning(message)
 
 
 def init_schema() -> None:

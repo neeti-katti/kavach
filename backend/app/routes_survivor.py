@@ -183,7 +183,8 @@ def file_complaint(body: Complaint, user: dict = Depends(survivor_only), db: DB 
 
     audit.log(db, "complaint_filed", actor=user, case_id=case_id,
               detail=f"source={body.source} lang={language} urgent={int(body.urgent)} child={int(is_child)} station={station['id']}")
-    allocate(db, case_id)
+    with db.acting_as("system"):  # choosing an officer means counting cases the survivor cannot see
+        allocate(db, case_id)
     row = db.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()
     return _public_case(db, row)
 
@@ -198,7 +199,7 @@ def my_complaints(user: dict = Depends(survivor_only), db: DB = Depends(db_dep, 
 
 @router.get("/complaints/{case_id}")
 def my_complaint(case_id: str, request: Request, user: dict = Depends(survivor_only), db: DB = Depends(db_dep, scope="function")):
-    if db.execute("SELECT 1 FROM cases WHERE id = ? AND is_canary = 1", (case_id,)).fetchone():
+    if db.case_probe(case_id) == "decoy":
         trip_canary(db, user, request, case_id)
         db.commit()
         raise HTTPException(404, "Not found")

@@ -108,6 +108,7 @@ def current_user(request: Request, db: DB = Depends(db_dep, scope="function")) -
         raise HTTPException(401, "Your session has ended. Please sign in again.")
     if row["locked"]:
         raise HTTPException(423, "This account is locked. Contact the security admin.")
+    db.set_actor(row["role"], row["id"], row["station_id"])  # row-level security now applies to this person
     if row["is_honey"]:
         from . import audit  # every move made with the honey account is recorded for the security admin
         audit.log(db, "honey_activity", actor=dict(row), detail=f"{request.method} {request.url.path}"[:120])

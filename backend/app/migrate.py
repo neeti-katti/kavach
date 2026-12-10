@@ -32,6 +32,7 @@ def grant_app_role(conn, role: str) -> None:
     conn.exec_driver_sql(f"REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM {q}")
     conn.exec_driver_sql(f"REVOKE ALL ON alembic_version FROM {q}")
     conn.exec_driver_sql(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {q}")
+    conn.exec_driver_sql(f"GRANT EXECUTE ON FUNCTION kavach_case_probe(text) TO {q}")
 
 
 def upgrade(owner_url: str = MIGRATION_DATABASE_URL, url: str = DATABASE_URL) -> None:
