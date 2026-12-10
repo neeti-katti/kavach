@@ -43,6 +43,34 @@ This resets everything and loads three cases:
 | `KV-2026-BLR-0008` | Adult, English | SI Meena Iyer: escalated (not accepted in time) |
 | `KV-2026-DEL-0005` | Adult, Hindi | Insp. Neha Verma: sealed, public copy released |
 
+## Tests
+
+API suites (each test gets a fresh, throwaway database and keys; `backend/data` and `backend/keys` are never touched):
+
+```bash
+cd backend
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+```
+
+| Suite | Checks | Covers |
+|---|---|---|
+| `test_foundation.py` | 13 | sign-in for every role, one-time codes, sessions, role separation, no plaintext identity in the database file, audit chain |
+| `test_police.py` | 30 | allocation, need-to-know views, access isolation, accepting, masked calls, reveals, sealing, supervisor powers, escalation |
+| `test_redaction.py` | 16 | name-only vs Kavach scores, the release gate, copy access, supervisor review, blocked copies, the engine on Hindi and Kannada |
+| `test_camera.py` | 11 | camera heartbeat gate (45 s), camera alerts and their severities, one alert per minute per session |
+| `test_attacks.py` | 22 | decoy cases and endpoints, honey credentials, wrong-case lock-out, flood, the security admin's tools, audit tampering |
+
+Browser checks (headless Chrome with a fake camera; builds the web app, then runs the API on a throwaway database):
+
+```bash
+cd frontend
+npm run test:e2e
+```
+
+They cover the camera gate (blocked, then allowed), the simulated phone blanking the screen, the reveal reason box,
+the printed public copy (PDF text and metadata), the survivor screens in three languages, and quick exit.
+
 ## Deploy
 
 The whole project runs as one container: the API serves the built web app.

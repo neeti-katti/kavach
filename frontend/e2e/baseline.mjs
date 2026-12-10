@@ -1,0 +1,118 @@
+// Baseline browser checks (camera guard, the reason box, the survivor screens, quick exit, the printed public copy).
+//   node e2e/baseline.mjs            build the web app first
+//   node e2e/baseline.mjs --no-build use the existing frontend/dist
+import { spawnSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PYTHON, assert, launchChrome, runChecks, sleep, startStack } from './harness.mjs'
+
+const REASON = 'Recording her statement at the station today'
+// Identity values from the demo story's Hindi complaint (the sealed case with a released public copy).
+const HINDI_IDENTITY = ['पूजा', 'शर्मा', 'रमेश', '9811122233', '9812345670', 'देव नगर', 'बी-41']
+
+const stack = await startStack({ build: !process.argv.includes('--no-build') })
+const chrome = await launchChrome()
+let failed = 1
+try {
+  const { base, api, login, survivor } = stack
+  const { evaluate, waitFor, openAs, typeText, send, on, setCamera } = chrome
+  const kavitha = await login('kavitha.rao')
+  const caseA = (await api('/police/cases', { token: kavitha })).data.find((c) => c.is_child).id
+  const bodyText = 'document.body.innerText'
+
+  failed = await runChecks('Baseline browser checks', [
+    ['Camera blocked: "Camera required" and no case numbers anywhere in the page', async () => {
+      await setCamera(base, 'denied')
+      await openAs(base, kavitha, '/police/cases')
+      await waitFor(`${bodyText}.includes('Camera required')`, 15_000, '"Camera required" gate')
+      assert(!(await evaluate("document.documentElement.outerHTML.includes('KV-2026')")), 'a case number is in the page')
+    }],
+    ['Allowing the camera brings the cases back by itself', async () => {
+      assert(await evaluate(`${bodyText}.includes('Camera required')`), 'the gate was not showing before the change')
+      await setCamera(base, 'granted')
+      await waitFor(`${bodyText}.includes(${JSON.stringify(caseA)})`, 20_000, `case ${caseA} listed`)
+    }],
+    ['Phone sighting (simulated) blanks the screen at once and it comes back after ~4 s', async () => {
+      const t = await evaluate(`(async () => {
+        const t0 = performance.now()
+        window.kavachSimulatePhone()
+        const frame = () => new Promise((r) => setTimeout(r, 5))
+        while (!document.body.innerText.includes('Screen hidden')) await frame()
+        const hidden = performance.now() - t0
+        while (document.body.innerText.includes('Screen hidden')) await new Promise((r) => setTimeout(r, 50))
+        return { hidden, back: performance.now() - t0 }
+      })()`)
+      assert(t.hidden < 500, `screen hid after ${Math.round(t.hidden)} ms`)
+      assert(t.back > 2900 && t.back < 8000, `screen came back after ${Math.round(t.back)} ms`)
+      const alerts = (await api('/security/alerts', { token: await login('anita.desai') })).data
+      assert(alerts.some((a) => a.kind === 'camera' && a.severity === 'high' && a.detail.includes('Kavitha Rao')), 'no HIGH camera alert')
+      return `hidden in ${Math.round(t.hidden)} ms, back after ${(t.back / 1000).toFixed(1)} s, HIGH alert raised`
+    }],
+    ['Reveal reason box keeps a full sentence typed one key at a time', async () => {
+      await chrome.navigate(`${base}/police/cases/${caseA}`)
+      await waitFor("[...document.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Request')", 20_000, 'Request button')
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Request').click()")
+      await waitFor("!!document.getElementById('rv-reason')")
+      await evaluate("document.getElementById('rv-reason').focus()")
+      await typeText(REASON)
+      await sleep(200)
+      const r = await evaluate("({ value: document.getElementById('rv-reason').value, focused: document.activeElement?.id })")
+      assert(r.value === REASON, `box holds ${JSON.stringify(r.value)}`)
+      assert(r.focused === 'rv-reason', `focus moved to ${r.focused}`)
+    }],
+    ['Printed public copy: no identity in the PDF text, no author, no annotations', async () => {
+      const neha = await login('neha.verma')
+      const copy = (await api('/police/copies', { token: neha })).data.find((c) => c.status === 'released')
+      await openAs(base, neha, `/print/copy/${copy.id}`)
+      await waitFor(`${bodyText}.includes('First Information Report')`, 20_000, 'printable copy')
+      const file = join(stack.work, 'copy.pdf')
+      writeFileSync(file, await chrome.pdf())
+      const py = spawnSync(PYTHON, ['-I', '-c', [
+        'import json, sys, pypdf',
+        'r = pypdf.PdfReader(sys.argv[1])',
+        'text = "\\n".join(p.extract_text() or "" for p in r.pages)',
+        'meta = {k: str(v) for k, v in (r.metadata or {}).items()}',
+        'annots = sum(len(p.get("/Annots") or []) for p in r.pages)',
+        'print(json.dumps({"text": text, "meta": meta, "annots": annots}))',
+      ].join('\n'), file], { encoding: 'utf8' })
+      assert(py.status === 0, `PDF read failed: ${py.stderr}`)
+      const { text, meta, annots } = JSON.parse(py.stdout)
+      assert(text.includes(copy.case_id), 'case number missing from the PDF text (extraction failed?)')
+      for (const v of HINDI_IDENTITY) assert(!text.includes(v), `identity value in the PDF: ${v}`)
+      assert(!('/Author' in meta), 'PDF has an author')
+      assert(annots === 0, `PDF has ${annots} annotations`)
+      return `${copy.case_id}, ${text.length} characters of text checked`
+    }],
+    ['Survivor screens switch between English, Hindi and Kannada; neutral tab title', async () => {
+      await openAs(base, await survivor(), '/survivor/new')
+      const h1 = "document.querySelector('h1')?.innerText"
+      await waitFor(`${h1} === 'New complaint'`)
+      for (const [title, heading] of [['हिंदी', 'नई शिकायत'], ['ಕನ್ನಡ', 'ಹೊಸ ದೂರು'], ['English', 'New complaint']]) {
+        await evaluate(`document.querySelector('button[title=${JSON.stringify(title)}]').click()`)
+        await waitFor(`${h1} === ${JSON.stringify(heading)}`, 5000, `heading "${heading}"`)
+      }
+      assert((await evaluate('document.title')) === 'Notes', 'tab title is not neutral')
+    }],
+    ['Esc is a quick exit: leaves for a neutral page and ends the session', async () => {
+      const token = await survivor()
+      await openAs(base, token, '/survivor')
+      await waitFor(`${bodyText}.includes('Quick exit')`)
+      // Answer the neutral page locally, so the test never contacts the real site.
+      await send('Fetch.enable', { patterns: [{ urlPattern: 'https://www.google.com/*' }] })
+      on('Fetch.requestPaused', (p) => send('Fetch.fulfillRequest', {
+        requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/html' }],
+        body: Buffer.from('<html><body>weather</body></html>').toString('base64'),
+      }).catch(() => {}))
+      for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+      await waitFor("location.href.startsWith('https://www.google.com/')", 10_000, 'neutral page')
+      let status = 200
+      for (let i = 0; i < 20 && status !== 401; i++) { status = (await api('/auth/me', { token })).status; if (status !== 401) await sleep(150) }
+      assert(status === 401, 'the session is still open on the server')
+      await send('Fetch.disable')
+    }],
+  ])
+} finally {
+  await chrome.close()
+  stack.stop()
+}
+setTimeout(() => process.exit(failed ? 1 : 0), 500) // open sockets can keep Node alive
