@@ -20,6 +20,16 @@ try {
   const kavitha = await login('kavitha.rao')
   const caseA = (await api('/police/cases', { token: kavitha })).data.find((c) => c.is_child).id
   const bodyText = 'document.body.innerText'
+  const LETTER = `To,\nThe Station House Officer,\nHebbal Police Station, Bengaluru.\n\nDate: 08/03/2026\n\nRespected Sir/Madam,\n\n` +
+    `I, Ananya Gowda, aged 15, am writing this complaint. My father's name is Ramesh Gowda and my mother's name is Sunitha Gowda. ` +
+    `I study at Government High School, Jayanagar. I live at No. 14, 2nd Main Road, Jayanagar, Bengaluru - 560041.`
+  const LETTER_2 = `On March 5, 2026, at about 6 pm, I was standing near the bus stop in Hebbal when a man followed me. ` +
+    `The man was about 30 years old, tall, with a beard and a red shirt.\n\nYours faithfully,\nAnanya Gowda`
+  const upload = async (file) => {
+    const { root } = await send('DOM.getDocument', {})
+    const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#f-scan' })
+    await send('DOM.setFileInputFiles', { nodeId, files: [file] })
+  }
 
   failed = await runChecks('Baseline browser checks', [
     ['Camera blocked: "Camera required" and no case numbers anywhere in the page', async () => {
@@ -212,31 +222,117 @@ try {
       assert(text.toLowerCase().includes('handed-over requests'), 'running reveal clock not shown')
       return `view closed ${(closedIn / 1000).toFixed(1)} s after the transfer; reveal #${req.data.id} moved`
     }],
-    ['A two-page PDF complaint dropped into the form fills the formatted report on this device', async () => {
-      const letter = `To,\nThe Station House Officer,\nHebbal Police Station, Bengaluru.\n\nDate: 08/03/2026\n\nRespected Sir/Madam,\n\n` +
-        `I, Ananya Gowda, aged 15, am writing this complaint. My father's name is Ramesh Gowda and my mother's name is Sunitha Gowda. ` +
-        `I study at Government High School, Jayanagar. I live at No. 14, 2nd Main Road, Jayanagar, Bengaluru - 560041.`
-      const page2 = `On March 5, 2026, at about 6 pm, I was standing near the bus stop in Hebbal when a man followed me. ` +
-        `The man was about 30 years old, tall, with a beard and a red shirt.\n\nYours faithfully,\nAnanya Gowda`
+    ['An uploaded photo of a letter is filed without typing in any field: one review screen, then send', async () => {
+      const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff}pre{margin:70px 90px;white-space:pre-wrap;font:22px/1.55 'Times New Roman'}</style><pre>${LETTER}\n\n${LETTER_2}</pre>`
+      await send('Emulation.setDeviceMetricsOverride', { width: 1240, height: 1600, deviceScaleFactor: 1, mobile: false })
+      await navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`, 400)
+      const shot = await send('Page.captureScreenshot', { format: 'png' })
+      await send('Emulation.clearDeviceMetricsOverride')
+      const file = join(tmpdir(), 'kavach-e2e-letter.png')
+      writeFileSync(file, Buffer.from(shot.data, 'base64'))
+      const token = await survivor('9000000011')  // own number: sign-in codes are limited per number per hour
+      await openAs(base, token, '/survivor/new')
+      await waitFor("!!document.querySelector('#f-scan')", 20_000, 'file input')
+      await upload(file)
+      await waitFor("document.querySelector('#r-address')?.value.length > 5", 180_000, 'review screen filled from the photo')
+      const name = await evaluate("document.querySelector('#r-name').value")
+      assert(name === 'Ananya Gowda', `name read as ${JSON.stringify(name)}; page text starts ${JSON.stringify((await evaluate("document.querySelector('#r-narrative').value")).slice(0, 60))}`)
+      const text = await evaluate(bodyText)
+      assert(text.includes('Your complaint report') && text.includes('Check and send'), 'not the single review screen')
+      assert(!(await evaluate("!!document.querySelector('#f-name') || !!document.querySelector('#f-narrative')")), 'typed steps shown')
+      const got = await evaluate("({ phone: document.querySelector('#r-phone').value, pin: document.querySelector('#r-incidentPin').value, locality: document.querySelector('#r-locality').value, account: document.querySelector('#r-narrative').value })")
+      assert(got.phone.length === 10 && got.pin === '560041' && got.locality === 'Hebbal' && got.account.startsWith('I, Ananya Gowda'), `report: ${JSON.stringify(got)}`)
+      await evaluate("document.querySelector('#r-checked').click()")
+      await waitFor("document.querySelector('[data-changes]')?.dataset.changes === '0'", 15_000, '"You did not change anything" summary')
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Send complaint').click()")
+      await waitFor(`${bodyText}.includes('Your complaint has been sent')`, 30_000, 'complaint sent')
+      const caseId = await evaluate("document.querySelector('.font-mono.text-3xl')?.innerText")
+      const audit = (await api('/survivor/complaints', { token })).data.find((c) => c.id === caseId)
+      assert(audit, `case ${caseId} not in her list`)
+      return `${caseId} filed from a photo with no typing`
+    }],
+    ['Correcting one field on the review screen marks it, counts it, and the officer sees only its label', async () => {
+      const token = await survivor('9000000012')
+      await openAs(base, token, '/survivor/new')
+      await waitFor("!!document.querySelector('#f-scan')", 20_000, 'file input')
+      await upload(join(tmpdir(), 'kavach-e2e-letter.png'))
+      await waitFor("document.querySelector('#r-address')?.value.length > 5", 180_000, 'review screen')
+      await evaluate("document.querySelector('#r-address').focus(); document.querySelector('#r-address').select()")
+      await typeText('No. 41, 2nd Main Road, Jayanagar, Bengaluru', 5)
+      await waitFor("!!document.querySelector('[data-changed=\"address\"]')", 5_000, '"Changed by you" marker')
+      await evaluate("document.querySelector('#r-checked').click()")
+      await waitFor("document.querySelector('[data-changes]')?.dataset.changes === '1'", 15_000, 'one change counted')
+      assert((await evaluate(bodyText)).includes('You changed 1 field: Address'), 'summary text')
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Send complaint').click()")
+      await waitFor(`${bodyText}.includes('Your complaint has been sent')`, 30_000, 'complaint sent')
+      const caseId = await evaluate("document.querySelector('.font-mono.text-3xl')?.innerText")
+      const kav = await login('kavitha.rao')
+      await api(`/police/cases/${caseId}/accept`, { body: {}, token: kav })
+      await openAs(base, kav, `/police/cases/${caseId}`)
+      await waitFor(`${bodyText}.includes('Corrected by survivor')`, 20_000, 'corrected marker on the case sheet')
+      const sheet = await evaluate(bodyText)
+      assert(sheet.includes('Address') && !sheet.includes('No. 41'), 'officer marker shows a value or no label')
+      return `${caseId}: Address marked as corrected by survivor`
+    }],
+    ['A two-page PDF complaint dropped into the form fills the report on this device', async () => {
       const html = `<!doctype html><meta charset="utf-8"><style>@page{size:A4;margin:25mm}pre{white-space:pre-wrap;font:15pt 'Times New Roman'}</style>` +
-        `<pre style="break-after:page">${letter}</pre><pre>${page2}</pre>`
+        `<pre style="break-after:page">${LETTER}</pre><pre>${LETTER_2}</pre>`
       await navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`, 300)
       const file = join(tmpdir(), 'kavach-e2e-letter.pdf')
       writeFileSync(file, await pdf())
-      await openAs(base, await survivor(), '/survivor/new')
+      await openAs(base, await survivor('9000000013'), '/survivor/new')
       await waitFor("!!document.querySelector('#f-scan')", 20_000, 'file input')
-      const { root } = await send('DOM.getDocument', {})
-      const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#f-scan' })
-      await send('DOM.setFileInputFiles', { nodeId, files: [file] })
-      await waitFor("(document.querySelector('#f-ocr')?.value || '').includes('Yours faithfully')", 180_000, 'both pages read')
+      await upload(file)
+      try {
+        await waitFor("document.querySelector('#r-address')?.value.length > 5", 180_000, 'report filled from both pages')
+      } catch (e) {
+        const worker = await evaluate("fetch([...performance.getEntriesByType('resource')].map((r) => r.name).find((n) => n.includes('pdf.worker')) || '/x').then((r) => r.status + ' ' + r.headers.get('content-type')).catch((x) => String(x))")
+        throw new Error(`${e.message}; reader error ${await evaluate('window.kavachLastReadError')}; worker file now ${worker}`)
+      }
+      const name = await evaluate("document.querySelector('#r-name').value")
+      assert(name === 'Ananya Gowda', `name read as ${JSON.stringify(name)}; account starts ${JSON.stringify((await evaluate("document.querySelector('#r-narrative').value")).slice(0, 60))}`)
       const conf = await evaluate("document.querySelector('[data-ocr-confidence]')?.dataset.ocrConfidence")
       assert(Number(conf) > 0 && (await evaluate(`${bodyText}.includes('2 pages, in order')`)), 'confidence or page count not shown')
-      await evaluate("document.querySelector('#f-ocr-ok').click()")
-      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Next').click()")
-      await waitFor("document.querySelector('#f-name')?.value === 'Ananya Gowda'", 20_000, 'name filled')
-      const got = await evaluate("({ age: document.querySelector('#f-age').value, father: document.querySelector('#f-father').value, pin: document.querySelector('#f-pincode').value, school: document.querySelector('#f-school').value })")
-      assert(got.age === '15' && got.father === 'Ramesh Gowda' && got.pin === '560041' && got.school.startsWith('Government High School'), `identity: ${JSON.stringify(got)}`)
-      return `read with ${conf}% confidence`
+      const got = await evaluate("({ age: document.querySelector('#r-age').value, father: document.querySelector('#r-father').value, place: document.querySelector('#r-place').value, accused: document.querySelector('#r-accused').value })")
+      assert(got.age === '15' && got.father === 'Ramesh Gowda' && got.place === 'bus stop' && got.accused.includes('tall'), `report: ${JSON.stringify(got)}`)
+      // The review screen in all three languages, then quick exit from it
+      for (const [title, heading] of [['हिंदी', 'आपकी शिकायत रिपोर्ट'], ['ಕನ್ನಡ', 'ನಿಮ್ಮ ದೂರಿನ ವರದಿ'], ['English', 'Your complaint report']]) {
+        await evaluate(`document.querySelector('button[title=${JSON.stringify(title)}]').click()`)
+        await waitFor(`${bodyText}.includes(${JSON.stringify(heading)})`, 5000, `review heading "${heading}"`)
+      }
+      assert((await evaluate("document.querySelector('#r-name').value")) === 'Ananya Gowda', 'switching language lost the report')
+      // The neutral page is answered locally (the quick-exit check's handler), so the test never contacts the real site.
+      await send('Fetch.enable', { patterns: [{ urlPattern: 'https://www.google.com/*' }] })
+      try {
+        await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+        await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+        await waitFor("location.href.startsWith('https://www.google.com/') && document.body.innerText.includes('weather')", 10_000, 'quick exit from the review screen')
+      } finally {
+        await send('Fetch.disable')
+      }
+      return `read with ${conf}% confidence; three languages and quick exit on the review screen`
+    }],
+    ['Typed path unchanged: no photo, type the complaint, review and send', async () => {
+      await openAs(base, await survivor('9000000014'), '/survivor/new')
+      try {
+        await waitFor(`${bodyText}.includes('No photo? Type your complaint instead')`, 20_000, 'type-instead link')
+      } catch (e) {
+        throw new Error(`${e.message}; at ${await evaluate('location.href')}: ${JSON.stringify((await evaluate(bodyText)).slice(0, 300))}`)
+      }
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.includes('No photo? Type your complaint instead')).click()")
+      await waitFor("!!document.querySelector('#f-name')", 10_000, 'About you step')
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.includes('Fill sample details')).click()")
+      const next = "[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Next').click()"
+      await waitFor("document.querySelector('#f-name').value.length > 2", 5_000, 'sample details')
+      await evaluate(next)
+      await waitFor("!!document.querySelector('#f-narrative')", 10_000, 'What happened step')
+      await evaluate("document.querySelector('#f-narrative').focus()")
+      await typeText('A man followed me from the school gate and grabbed my arm near the bus stop.', 3)
+      await evaluate(next)
+      await waitFor("!!document.querySelector('#f-confirm')", 10_000, 'review step')
+      await evaluate("document.querySelector('#f-confirm').click()")
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Send complaint').click()")
+      await waitFor(`${bodyText}.includes('Your complaint has been sent')`, 30_000, 'typed complaint sent')
     }],
   ])
 } finally {

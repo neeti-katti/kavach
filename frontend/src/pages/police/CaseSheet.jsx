@@ -238,6 +238,17 @@ export default function CaseSheet() {
                 {c.incident?.place && (<><dt className="text-faint">Where it happened</dt><dd><TokenText text={c.incident.place} /></dd></>)}
                 {c.accused && (<><dt className="text-faint">Person responsible</dt><dd><TokenText text={c.accused} /></dd></>)}
               </dl>
+              {c.corrected_by_survivor && (
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted" data-corrected={c.corrected_by_survivor.length}>
+                  <span>Read from her page and checked by her.</span>
+                  {c.corrected_by_survivor.length === 0 ? <span>She made no corrections.</span> : (
+                    <>
+                      <span>Corrected by survivor:</span>
+                      {c.corrected_by_survivor.map((label) => <StatusPill key={label} tone="info">{label}</StatusPill>)}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </Card>
 

@@ -25,13 +25,14 @@ async function dataUrlBytes(dataUrl) {
   return new Uint8Array(await (await fetch(dataUrl)).arrayBuffer())
 }
 
+// One promise for every caller, resolved only once the worker is set: calls that overlapped while pdf.js was still
+// loading used to get the module without a worker ("No GlobalWorkerOptions.workerSrc specified").
 let pdfjs = null
-async function loadPdfjs() {
-  if (!pdfjs) {
-    pdfjs = await import('pdfjs-dist')
-    const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
-    pdfjs.GlobalWorkerOptions.workerSrc = worker.default
-  }
+function loadPdfjs() {
+  pdfjs ??= Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]).then(([lib, worker]) => {
+    lib.GlobalWorkerOptions.workerSrc = worker.default
+    return lib
+  }).catch((e) => { pdfjs = null; throw e })
   return pdfjs
 }
 

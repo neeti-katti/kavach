@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import audit, crypto, ocr, vault
+from . import audit, corrections, crypto, ocr, vault
 from .allocation import allocate
 from .auth import require_roles
 from .security import trip_canary
@@ -164,6 +164,14 @@ def extract_fields(body: ExtractRequest, user: dict = Depends(survivor_only)):
     return out
 
 
+@router.post("/changes")
+def changes_preview(body: Complaint, user: dict = Depends(survivor_only)):
+    """The fields she changed from what was read on her page, shown to her before she sends. Nothing is stored."""
+    if not body.ocr_text:
+        return {"changed": []}
+    return {"changed": [{"field": c["field"], "label": c["label"]} for c in corrections.diff(body.ocr_text, body)]}
+
+
 @router.post("/preview")
 def preview(body: Preview, user: dict = Depends(survivor_only)):
     """Shows the survivor what police will read, before she sends anything. Nothing is stored."""
@@ -183,6 +191,8 @@ def file_complaint(body: Complaint, user: dict = Depends(survivor_only), db: DB 
     scan = _decode_scan(body.scan_image) if body.scan_image else None
     if body.source == "scan" and not scan:
         raise HTTPException(400, "Please add the photo of your complaint.")
+    # Read from a page: what she changed from the reader's version (values go to the vault, labels to the case).
+    changes = corrections.diff(body.ocr_text, body) if body.source == "scan" and body.ocr_text else None
 
     station = station_for_pincode(db, body.incident.pincode)
     case_id = next_case_id(db, station["city_code"])
@@ -205,6 +215,8 @@ def file_complaint(body: Complaint, user: dict = Depends(survivor_only), db: DB 
         "source": body.source,
         "sealed_fields": sorted(k for k in identity if k != "age"),
     }
+    if changes is not None:
+        sheet["corrected_by_survivor"] = [c["field"] for c in changes]
 
     db.execute(
         "INSERT INTO cases(id, survivor_user_id, filed_by_user_id, status, category, is_child, urgent, language, station_id, "
@@ -225,9 +237,14 @@ def file_complaint(body: Complaint, user: dict = Depends(survivor_only), db: DB 
     })
     if scan:
         vault.put_file(db, case_id, "original_scan", scan[0], scan[1])
+    if changes:
+        vault.put_file(db, case_id, "ocr_corrections", "application/json", corrections.sealed(changes))
 
     audit.log(db, "complaint_filed", actor=user, case_id=case_id,
               detail=f"source={body.source} lang={language} urgent={int(body.urgent)} child={int(is_child)} station={station['id']}")
+    if changes is not None:  # field names and a count only; the values are sealed in the vault
+        audit.log(db, "survivor_corrections", actor=user, case_id=case_id,
+                  detail=f"changed={len(changes)} fields={','.join(c['field'] for c in changes) or '-'}")
     with db.acting_as("system"):  # choosing an officer means counting cases the survivor cannot see
         allocate(db, case_id)
     row = db.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()

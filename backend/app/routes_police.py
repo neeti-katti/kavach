@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import audit, vault
+from .corrections import LABELS as CORRECTION_LABELS
 from .allocation import OPEN_STATUSES, check_escalations, open_case_count, transfer
 from .camera import camera_required
 from .config import REVEAL_SECONDS
@@ -236,6 +237,9 @@ def case_sheet(case_id: str, request: Request, user: dict = Depends(police), db:
         "accused": sheet.get("accused"),
         "narrative": row["narrative_tokenized"],
         "source": sheet.get("source"),
+        # Read from her page: labels of the fields she corrected herself (human-verified). Never the values.
+        "corrected_by_survivor": [CORRECTION_LABELS.get(f, f) for f in sheet.get("corrected_by_survivor", [])]
+        if "corrected_by_survivor" in sheet else None,
         "accepted_at": row["accepted_at"],
         "sealed_at": row["sealed_at"],
         "report_summary": row["report_summary"],

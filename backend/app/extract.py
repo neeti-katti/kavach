@@ -139,6 +139,7 @@ def normalise(text: str) -> str:
     text = text.translate(DIGITS).replace("\u200d", "").replace("\u200c", "").replace("\r", "")
     # OCR reads a capital I at the start of a sentence as 1 ("1 live at No. 21").
     text = re.sub(r"(^|[.!?]\s+|\n)1(?=\s+(?:live|study|work|am|was|attend|reside)\b)", r"\1I", text)
+    text = re.sub(r"(^|[.!?]\s+|\n)1,(?=\s+[A-Z][a-z])", r"\1I,", text)  # "1, Ananya Gowda, aged 15"
     if re.search(r"[ऀ-ॿ]", text):
         text = re.sub(r"\s*\|\s*(?=\s|$)", "। ", text)  # OCR reads the Hindi full stop as "|"
     text = re.sub(r"[ \t]+", " ", text)

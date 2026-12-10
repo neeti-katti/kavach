@@ -10,6 +10,7 @@ import { Button, Card, Field, inputClass } from '../../components/ui'
 import { SAMPLE_DETAILS, samplePage } from '../../demoSamples'
 import { LANGS, useLang } from '../../i18n'
 import { isPdf, pagesOf, readDocument, serverRead } from '../../ocr/readDocument'
+import { ScanReview, flatten } from './ScanReview'
 
 const textareaClass = inputClass.replace('h-11', 'min-h-[132px] py-3 leading-relaxed')
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
@@ -76,6 +77,8 @@ export default function NewComplaint() {
   const [serverOcr, setServerOcr] = useState(null)    // { server, provider } from the deployment
   const [useServer, setUseServer] = useState(false)
   const wordsRef = useRef(null)                       // OCR words with confidence; kept in memory only
+  const [machine, setMachine] = useState(null)        // the report as the reader filled it, to mark her changes
+  const [changes, setChanges] = useState(null)        // fields she changed, from the server, shown before sending
   useEffect(() => { api('/survivor/ocr').then(setServerOcr).catch(() => {}) }, [])
   const [filling, setFilling] = useState(false)
   const [prefilled, setPrefilled] = useState(false)
@@ -93,9 +96,14 @@ export default function NewComplaint() {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const narrativeText = form.source === 'scan' ? (form.narrative || form.ocrText) : form.narrative
   const check = (k) => (unclear.includes(k) ? <span className="text-[#F3C27A]" data-unclear={k}>{t.unclearField}</span> : undefined)
-  const scanReady = form.scanImage && !ocr.busy && form.ocrText.trim().length >= 20
 
   function validate(s) {
+    const e = checks(s)
+    setErrors(e)
+    return Object.keys(e).length === 0
+  }
+
+  function checks(s) {
     const e = {}
     const id = form.identity
     if (s === 0) {
@@ -114,8 +122,7 @@ export default function NewComplaint() {
       if (!/^\d{6}$/.test(form.incident.pincode)) e.incidentPin = t.errPin
       if (narrativeText.trim().length < 20) e.narrative = t.errNarrative
     }
-    setErrors(e)
-    return Object.keys(e).length === 0
+    return e
   }
 
   function identityPayload() {
@@ -126,20 +133,28 @@ export default function NewComplaint() {
   // Fill empty fields from what the page says (and her phone from her sign-in). She checks everything next.
   async function fillFromText(text, words = null) {
     const r = await api('/survivor/extract', { method: 'POST', body: { text, words } })
-    const pick = (current, found) => (current?.trim() ? current : found ?? current)
-    setForm((f) => ({
-      ...f,
-      language: f.language ?? r.language,
-      identity: Object.fromEntries(Object.entries(f.identity).map(([k, v]) => [k, pick(v, r.identity[k] ?? null)])),
-      incident: Object.fromEntries(Object.entries(f.incident).map(([k, v]) => [k, pick(v, r.incident[k] ?? null)])),
-      accused: pick(f.accused, r.accused),
-      narrative: f.source === 'scan' ? pick(f.narrative, r.narrative) : f.narrative,
-    }))
+    const pick = (current, found) => (current?.trim() ? current : found ?? '')
+    setForm((f) => {
+      const merged = {
+        ...f,
+        language: f.language ?? r.language,
+        identity: Object.fromEntries(Object.entries(f.identity).map(([k, v]) => [k, pick(v, r.identity[k] ?? null)])),
+        incident: Object.fromEntries(Object.entries(f.incident).map(([k, v]) => [k, pick(v, r.incident[k] ?? null)])),
+        accused: pick(f.accused, r.accused),
+        narrative: f.source === 'scan' ? pick(f.narrative, r.narrative) : f.narrative,
+      }
+      if (f.source === 'scan') setMachine(flatten(merged))
+      return merged
+    })
     setUnclear(r.low_confidence ?? [])
     return r.found.length > 0
   }
 
   async function next() {
+    if (form.source === 'scan' && step === 0) {  // back on the upload step after a reading: return to the review
+      if (machine) { setStep(3); window.scrollTo({ top: 0 }) }
+      return
+    }
     if (!validate(step)) return
     if (step === 0) {
       setFilling(true)
@@ -165,6 +180,7 @@ export default function NewComplaint() {
     wordsRef.current = null
     setReading(null)
     setUnclear([])
+    setMachine(null)
     setPrefilled(false)
     try { await fillFromText('-') } catch { /* phone stays empty; she types it */ }
     setErrors({})
@@ -194,15 +210,30 @@ export default function NewComplaint() {
   }
 
   async function runOcr(dataUrl = form.scanImage, server = useServer && serverOcr?.server) {
+    setStep(0)
     setOcr({ busy: true, progress: 0, error: '' })
     try {
       const onProgress = (p) => setOcr((o) => ({ ...o, progress: p }))
       const r = server ? await serverRead(dataUrl, { onProgress }) : await readDocument(dataUrl, { onProgress })
       wordsRef.current = r.words.slice(0, 8000)
       setReading({ confidence: r.confidence, pages: r.pages, totalPages: r.totalPages, turned: r.rotated.some((d) => d), engine: r.engine })
-      setForm((f) => ({ ...f, ocrText: r.text, ocrChecked: false, language: scriptOf(r.text), narrative: '' }))
+      if (r.text.trim().length < 20) {
+        setOcr({ busy: false, progress: 0, error: t.scanNothing })
+        return
+      }
+      // A fresh reading replaces what an earlier one filled in (her phone, from her sign-in, stays).
+      setForm((f) => ({ ...EMPTY, identity: { ...EMPTY.identity, phone: f.identity.phone }, urgent: f.urgent, source: 'scan',
+        scanImage: f.scanImage, scanPreview: f.scanPreview, ocrText: r.text, ocrChecked: true, language: scriptOf(r.text) }))
       setOcr({ busy: false, progress: 1, error: '' })
+      setFilling(true)
+      try { await fillFromText(r.text, wordsRef.current) } catch { setMachine(flatten(EMPTY)) } finally { setFilling(false) }
+      setErrors({})
+      setConfirmed(false)
+      setChanges(null)
+      setStep(3)
+      window.scrollTo({ top: 0 })
     } catch (e) {
+      if (demo) window.kavachLastReadError = String(e?.stack ?? e)  // demo only: lets the browser checks say why
       setOcr({ busy: false, progress: 0, error: e?.status ? e.message : 'The page could not be read. Check your internet connection and try again, or type the complaint instead.' })
     }
   }
@@ -218,30 +249,56 @@ export default function NewComplaint() {
     setForm((f) => ({ ...f, identity: { ...SAMPLE_DETAILS[lang].identity }, incident: { ...SAMPLE_DETAILS[lang].incident }, accused: SAMPLE_DETAILS[lang].accused }))
   }
 
+  function complaintBody(withImage = true) {
+    return {
+      identity: identityPayload(),
+      incident: {
+        date: form.incident.date || null,
+        time: form.incident.time || null,
+        locality: form.incident.locality.trim(),
+        pincode: form.incident.pincode,
+        place: form.incident.place.trim() || null,
+      },
+      accused: form.accused.trim() || null,
+      narrative: narrativeText.trim(),
+      language: complaintLang,
+      urgent: form.urgent,
+      source: form.source,
+      scan_image: form.source === 'scan' && withImage ? form.scanImage : null,
+      ocr_text: form.source === 'scan' ? form.ocrText : null,
+    }
+  }
+
+  // Scan review: ticking "I have checked the report" checks the required fields on this screen and fetches which
+  // fields she changed from the reader's version, to show before she sends.
+  async function confirmScan(on) {
+    setConfirmed(on)
+    setChanges(null)
+    if (!on) return
+    const e = { ...checks(1), ...checks(2) }
+    setErrors(e)
+    if (Object.keys(e).length) { setConfirmed(false); return }
+    try { setChanges((await api('/survivor/changes', { method: 'POST', body: complaintBody(false) })).changed) } catch (err) { setSendError(err.message); setConfirmed(false) }
+  }
+
+  // Scan review: what the officer will see, refreshed shortly after she stops editing.
+  const reviewKey = form.source === 'scan' && step === 3 ? JSON.stringify([flatten(form), form.identity.phone]) : null
+  useEffect(() => {
+    if (!reviewKey) return undefined
+    setConfirmed(false)
+    setChanges(null)
+    const timer = setTimeout(() => {
+      api('/survivor/preview', { method: 'POST', body: { identity: identityPayload(), narrative: narrativeText, place: form.incident.place, accused: form.accused } })
+        .then(setPreview).catch(() => setPreview({ narrative: null }))
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [reviewKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
   async function submit() {
     setSending(true)
     setSendError('')
     try {
-      const r = await api('/survivor/complaints', {
-        method: 'POST',
-        body: {
-          identity: identityPayload(),
-          incident: {
-            date: form.incident.date || null,
-            time: form.incident.time || null,
-            locality: form.incident.locality.trim(),
-            pincode: form.incident.pincode,
-            place: form.incident.place.trim() || null,
-          },
-          accused: form.accused.trim() || null,
-          narrative: narrativeText.trim(),
-          language: complaintLang,
-          urgent: form.urgent,
-          source: form.source,
-          scan_image: form.source === 'scan' ? form.scanImage : null,
-          ocr_text: form.source === 'scan' ? form.ocrText : null,
-        },
-      })
+      const r = await api('/survivor/complaints', { method: 'POST', body: complaintBody() })
       setSent(r)
       setForm(EMPTY) // clear her details from memory as soon as they are safely stored
       window.scrollTo({ top: 0 })
@@ -274,12 +331,15 @@ export default function NewComplaint() {
   const langName = LANGS.find((l) => l.id === complaintLang)?.name
   return (
     <div className="flex flex-col gap-8">
+      <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="sr-only" id="f-scan" onChange={pickPhoto} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-3xl font-semibold text-text">{t.newTitle}</h1>
         <Link to="/survivor" className="flex items-center gap-2 text-sm text-muted hover:text-text"><ArrowLeft size={16} aria-hidden />{t.back}</Link>
       </div>
 
-      <Steps steps={[t.stepUpload, t.stepAbout, t.stepWhat, t.stepReview]} step={step} onJump={setStep} />
+      {form.source === 'scan'
+        ? <Steps steps={[t.stepUpload, t.stepCheck]} step={step === 3 ? 1 : 0} onJump={() => setStep(0)} />
+        : <Steps steps={[t.stepUpload, t.stepAbout, t.stepWhat, t.stepReview]} step={step} onJump={setStep} />}
 
       {step === 0 && (
         <Card className="p-6 lg:p-8">
@@ -287,7 +347,6 @@ export default function NewComplaint() {
             <h2 className="text-xl font-semibold text-text">{t.uploadTitle}</h2>
             <p className="mt-1 text-sm text-muted">{t.uploadSub}</p>
           </div>
-          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="sr-only" id="f-scan" onChange={pickPhoto} />
           {!form.scanImage && (
             <div className="flex flex-col gap-4">
               <button type="button" onClick={() => fileRef.current?.click()}
@@ -332,29 +391,10 @@ export default function NewComplaint() {
                     </div>
                   </div>
                 ) : (
-                  <>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm text-muted">{t.scanCheck}</p>
-                      {form.ocrText && <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-1 text-xs text-gold-soft"><Languages size={13} aria-hidden />{t.langFound}: {langName}</span>}
-                    </div>
-                    {reading && form.ocrText && (
-                      <div className="flex flex-wrap items-center gap-2 text-xs" data-ocr-confidence={reading.confidence}>
-                        <span className={`rounded-full border px-2.5 py-1 ${reading.confidence < 70 ? 'border-warn/50 bg-warn/10 text-[#F3C27A]' : 'border-ok/40 bg-ok/10 text-ok'}`}>
-                          {t.scanConfidence.replace('{n}', reading.confidence)}{reading.engine === 'server' ? ' · Google Cloud Vision' : ''}
-                        </span>
-                        {reading.pages > 1 && <span className="rounded-full border border-line px-2.5 py-1 text-muted">{t.scanPages.replace('{n}', reading.pages)}</span>}
-                        {reading.turned && <span className="rounded-full border border-line px-2.5 py-1 text-muted">{t.scanTurned}</span>}
-                      </div>
-                    )}
-                    {reading && reading.confidence < 70 && form.ocrText && <p role="status" className="rounded-xl border border-warn/40 bg-warn/[.08] px-4 py-3 text-sm text-[#F3C27A]">{t.scanUnclear}</p>}
-                    <textarea id="f-ocr" className={`${textareaClass} min-h-[320px]`} value={form.ocrText} lang={complaintLang}
-                      onChange={(e) => setForm((f) => ({ ...f, ocrText: e.target.value, ocrChecked: false }))} />
-                    <label className="flex items-center gap-3 text-sm text-text">
-                      <input id="f-ocr-ok" type="checkbox" className="h-5 w-5 accent-[#D4AF37]" checked={form.ocrChecked} disabled={!scanReady}
-                        onChange={(e) => setForm((f) => ({ ...f, ocrChecked: e.target.checked }))} />
-                      {t.scanConfirm}
-                    </label>
-                  </>
+                  <div className="flex min-h-[200px] flex-col justify-center gap-3 rounded-2xl border border-line bg-white/[.02] p-6">
+                    {machine ? <p className="text-text">{t.scanDone}</p> : <p className="text-muted">{t.scanHint}</p>}
+                    {filling && <p className="text-sm text-muted">{t.filling}</p>}
+                  </div>
                 )}
                 {ocr.error && <p role="alert" className="text-sm text-[#FFB4B5]">{ocr.error}</p>}
                 <div className="flex flex-wrap gap-3">
@@ -458,7 +498,13 @@ export default function NewComplaint() {
         </div>
       )}
 
-      {step === 3 && (
+      {step === 3 && form.source === 'scan' && (
+        <ScanReview t={t} form={form} setForm={setForm} errors={errors} machine={machine} unclear={unclear} reading={reading} preview={preview}
+          changes={changes} confirmed={confirmed} onConfirm={confirmScan} sending={sending} sendError={sendError} onSend={submit}
+          onReread={() => runOcr()} onChangePhoto={() => fileRef.current?.click()} busy={ocr.busy || filling} />
+      )}
+
+      {step === 3 && form.source !== 'scan' && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="flex flex-col gap-6 xl:col-span-7">
             <Card className="p-6 lg:p-7">
@@ -515,13 +561,13 @@ export default function NewComplaint() {
         </div>
       )}
 
-      {step < 3 && (
+      {step < 3 && !(form.source === 'scan' && !machine) && (
         <div className="flex items-center justify-between gap-4">
           <Button variant="secondary" icon={ArrowLeft} disabled={step === 0} onClick={() => setStep((s) => s - 1)}>{t.back}</Button>
           <Button iconRight={ArrowRight} onClick={next} disabled={ocr.busy || filling}>{filling ? t.filling : t.next}</Button>
         </div>
       )}
-      {step === 3 && (
+      {step === 3 && form.source !== 'scan' && (
         <div><Button variant="secondary" icon={ArrowLeft} onClick={() => setStep(2)}>{t.back}</Button></div>
       )}
     </div>

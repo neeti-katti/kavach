@@ -74,6 +74,7 @@ cd backend
 | `test_transfer.py` | 14 | transfer: old officer locked out, open and pending reveals moved with their time left, new watermark, pre-accept view, expiry before accepting, sealed refusal, Cyber Cell transfer, handover record, survivor's page |
 | `test_passkeys.py` | 12 | passkey set-up, sign-in, user verification, wrong origin or person, counter going backwards, lost-device recovery, demo and honey accounts |
 | `test_scan_reading.py` | 15 | reading a complaint page in English, Hindi and Kannada into the formatted report (native digits, month names in three languages, letter header and closing, Kannada case endings), unclear-field flags from OCR confidence, a PDF original sealed and revealed, the optional Google reader (consent, rate limit, audit without content, failure) |
+| `test_corrections.py` | 4 | change tracking for complaints read from a page: no changes, one corrected field sealed encrypted in the vault with labels only in the audit log and on the case, the reader's version worked out on the server, typed complaints untouched |
 | `test_accounts.py` | 14 | argon2id, staff invites, first security admin, text-message code limits, production seeding, keys from the environment |
 
 Browser checks (headless Chrome with a fake camera; builds the web app, then runs the API on the `kavach_test` database):
@@ -87,8 +88,10 @@ They cover the camera gate (blocked, then allowed), the simulated phone blanking
 captures (a real still and clip from the test camera, played on the Cyber Cell's alert), the reveal reason box,
 the printed public copy (PDF text and metadata), the survivor screens in three languages, quick exit, and a staff
 invite from link to passkey set-up and sign-in, the supervisor's queue of cases not accepted in time, a transfer
-while the old officer has a reveal open (her view closes; the new officer sees the handover banner), and a two-page
-PDF complaint dropped into the form, read on the device and filled into the formatted report.
+while the old officer has a reveal open (her view closes; the new officer sees the handover banner), a photo of a
+letter filed without typing in any field, a correction marked and counted (the officer sees only the label), a
+two-page PDF read into the report (with the review screen in three languages and quick exit from it), and the typed
+path end to end.
 
 ## Deploy
 
@@ -129,7 +132,7 @@ Other officers and supervisors are listed on the sign-in screen under "Demo acco
 ## The 7-minute demo
 
 1. **Hook (30 s).** In December 2024 a police website leaked a survivor's FIR; the Madras High Court ordered ₹25 lakh compensation. Kavach makes that leak impossible.
-2. **Survivor files (1 min).** Sign in as the survivor and start a complaint. The first step asks for a photo, scan or PDF of her written page: press "Sample page: ಕನ್ನಡ (demo)" (or upload `samples/complaint-hi.png`). The page is read on the device in Kannada, Hindi or English, the language is detected, and her name, age, father, school, incident date and place are filled in for her to check. Review: "What your officer will see" shows "Survivor A". Send. Press Esc to show quick exit.
+2. **Survivor files (1 min).** Sign in as the survivor and start a complaint. The first step asks for a photo, scan or PDF of her written page: press "Sample page: ಕನ್ನಡ (demo)" (or upload `samples/complaint-hi.png`). The page is read on the device in Kannada, Hindi or English and goes straight to one review screen: the report made from it beside the page, nothing to type. Correct a field to see "Changed by you"; "What your officer will see" shows "Survivor A". Tick "I have checked the report" (it says how many fields she changed) and send. The officer's case sheet later lists the corrected fields by name only. Press Esc to show quick exit.
 3. **Allocation (30 s).** The new case goes straight to Insp. Kavitha Rao: a woman officer trained for child cases.
 4. **Officer (1 min).** Sign in as `kavitha.rao` and allow the camera: nothing loads until it is on. Open `KV-2026-BLR-0007`. Call survivor (masked). Request "Survivor's name" for "Record her statement": it opens for 60 seconds under a watermark. Hold a phone up to the screen (or press "Simulate a phone (demo)"): the screen blanks and the security monitor gets a camera alert. Start investigation, file the final report: the identity is sealed.
 5. **Public copy (1.5 min).** Choose "Public copy": name-only redaction scores 45 and is blocked; Kavach scores 0. Release, then "Print or save as PDF". Copy text out of the PDF: nothing identifying.
@@ -182,6 +185,16 @@ The survivor can drop a photo, scan or PDF (PNG, JPEG, WebP or PDF, up to 5 MB a
   station's address, the letter date and the signature). The rules (`backend/app/extract.py`) read Devanagari and
   Kannada digits, month names in all three languages (day-month and month-day), `dd/mm/yyyy`, Hindi school names and
   Kannada relatives' names, and take Kannada case endings off ("ಹೆಬ್ಬಾಳದಲ್ಲಿ" -> "ಹೆಬ್ಬಾಳ").
+- **No typing: one review screen.** With a photo, scan or PDF the flow is Upload, then "Check and send": the report
+  made from the page beside the original, every field editable in place, required fields that are empty flagged on
+  that screen, the urgent flag, "What your officer will see", and one tick, "I have checked the report". Her phone
+  comes from her sign-in, never from the page. "No photo? Type your complaint instead" keeps the typed steps unchanged.
+- **Change tracking.** Fields she changes are marked "Changed by you", and before sending she sees "You changed N
+  fields" with their names. The server works out the reader's version again from the text read from her page (it does
+  not trust the browser for it) and compares it with what she sends. Both values of every changed field are sealed in
+  the vault (AES-256-GCM, `ocr_corrections`); the audit log (`survivor_corrections`) and the case get only the field
+  names and the count. The officer's case sheet says "Read from her page and checked by her" and lists the corrected
+  fields as labels ("Corrected by survivor: Address"), never the values.
 - **The original is still the record.** The photo, scan or PDF is sealed in the vault as before; officers open it only
   through a 60-second watermarked reveal (PDF pages are drawn as pictures, with no viewer toolbar). The redaction
   engine runs on the fields unchanged.
