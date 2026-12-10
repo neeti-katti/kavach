@@ -18,6 +18,7 @@ from .routes_police import router as police_router
 from .routes_security import router as security_router
 from .routes_survivor import router as survivor_router
 from .security import client_key, is_blocked, limiter, raise_alert
+from .passkeys import router as passkeys_router
 from .accounts import ensure_bootstrap_invite, ensure_decoys, router as accounts_router
 from .seed import ensure_honey, seed_if_empty
 
@@ -85,6 +86,7 @@ app.include_router(police_router)
 app.include_router(copies_router)
 app.include_router(security_router)
 app.include_router(accounts_router)
+app.include_router(passkeys_router)
 app.include_router(decoys_router)
 
 

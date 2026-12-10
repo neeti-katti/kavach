@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, UserPlus } from 'lucide-react'
 import { api } from '../api'
+import { createPasskey } from '../webauthn'
 import { HeroScene } from '../components/art'
 import { LogoTile } from '../components/Logo'
 import { Button, Field, Skeleton, inputClass } from '../components/ui'
@@ -26,10 +27,13 @@ export default function Invite() {
   async function submit(e) {
     e.preventDefault()
     setError('')
-    if (password !== confirm) { setError('The two passwords do not match.'); return }
+    if (!invite.reenrol && password !== confirm) { setError('The two passwords do not match.'); return }
     setBusy(true)
     try {
-      const r = await api(`/invites/${encodeURIComponent(token)}/accept`, { method: 'POST', body: { username, password } })
+      const path = `/invites/${encodeURIComponent(token)}`
+      const step = await api(`${path}/accept`, { method: 'POST', body: invite.reenrol ? {} : { username, password } })
+      const credential = await createPasskey(step.options) // the device asks for fingerprint, face or PIN
+      const r = await api(`${path}/passkey`, { method: 'POST', body: { challenge_id: step.challenge_id, credential } })
       setDone(r.username)
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
@@ -52,8 +56,8 @@ export default function Invite() {
           {invite && done && (
             <>
               <CheckCircle2 size={36} className="text-india-green" aria-hidden />
-              <h1 className="mt-3 font-display text-2xl font-semibold text-text">Account created</h1>
-              <p className="mt-2 text-sm text-muted">Sign in as <span className="font-mono text-text">{done}</span>. This link no longer works.</p>
+              <h1 className="mt-3 font-display text-2xl font-semibold text-text">{invite.reenrol ? 'New passkey set up' : 'Account created'}</h1>
+              <p className="mt-2 text-sm text-muted">Sign in as <span className="font-mono text-text">{done}</span> with your password and this device. This link no longer works.</p>
               <Link to="/" className="mt-6 inline-block"><Button iconRight={ArrowRight}>Go to sign in</Button></Link>
             </>
           )}
@@ -66,7 +70,12 @@ export default function Invite() {
                   {ROLE_NAMES[invite.role]}{invite.station ? ` · ${invite.station}` : ''}{invite.badge ? ` · ${invite.badge}` : ''}
                 </p>
                 {invite.bootstrap && <p className="mt-3 text-sm text-muted">This is the first account of this deployment. It can invite everyone else.</p>}
+                <p className="mt-3 text-sm text-muted">
+                  {invite.reenrol ? 'Set up a passkey on this device. Your old passkeys stop working and any open sessions end.'
+                    : 'Next, this device asks for your fingerprint, face or PIN to create a passkey. You will need it every time you sign in.'}
+                </p>
               </div>
+              {!invite.reenrol && <>
               <Field label="Username" id="inv-user" hint="Small letters, digits, dot or dash. You will sign in with it.">
                 <input id="inv-user" className={inputClass} value={username} onChange={(e) => setUsername(e.target.value.toLowerCase())}
                   autoComplete="username" autoCapitalize="none" spellCheck={false} required minLength={3} maxLength={32} />
@@ -79,8 +88,9 @@ export default function Invite() {
                 <input id="inv-pass2" type="password" className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)}
                   autoComplete="new-password" required />
               </Field>
+              </>}
               {error && <p role="alert" className="rounded-xl border border-danger/50 bg-danger/10 px-4 py-3 text-sm text-[#FFB4B5]">{error}</p>}
-              <Button type="submit" disabled={busy} iconRight={ArrowRight}>{busy ? 'Creating account…' : 'Create my account'}</Button>
+              <Button type="submit" disabled={busy} iconRight={ArrowRight}>{busy ? 'Waiting for your device…' : invite.reenrol ? 'Set up passkey' : 'Create my account'}</Button>
               <p className="text-xs text-faint">Link valid until {new Date(invite.expires_at).toLocaleString()}. It works once.</p>
             </form>
           )}

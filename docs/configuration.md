@@ -7,7 +7,7 @@ Kavach reads every setting from the environment. Nothing secret lives in the rep
 | | Demo mode (`DEMO_MODE=true`) | Real deployment (`DEMO_MODE=false`) |
 |---|---|---|
 | Data | Synthetic stations, staff, survivor and decoys are created; `LOAD_DEMO=true` loads the three-case story | Starts empty. Stations come from a CSV import, staff from invites |
-| Sign-in codes | Shown on screen | Survivors: sent by text message (no provider connected yet, see below). Staff: replaced by passkeys in Phase 6 |
+| Sign-in | Codes shown on screen; demo staff without a passkey use an on-screen code | Survivors: code by text message (no provider connected yet, see below). Staff: password + passkey, always |
 | Keys | Created as files in `KAVACH_KEYS_DIR` if not set | Must be set; the server will not start without them |
 | Timers | Short (2 min to accept, 60 s reveals) | Real (2 h to accept, 30 min reveals) |
 | Database role that skips row-level security | Warning | Server refuses to start |
@@ -23,7 +23,9 @@ Kavach reads every setting from the environment. Nothing secret lives in the rep
 | `MIGRATION_DATABASE_URL` | `DATABASE_URL` | The table owner. Runs the migrations at every start-up and grants the app's role what it needs. |
 | `KAVACH_VAULT_KEY` | none | Base64 of 32 random bytes. Encrypts every identity field and file. Lose it and the data is gone; change it and old data cannot be read. |
 | `KAVACH_LOOKUP_KEY` | none | Base64 of 32 random bytes. Keyed hash used to find a survivor by phone number without storing the number. |
-| `PUBLIC_URL` | `http://localhost:5173` | Used to print invite links. |
+| `PUBLIC_URL` | `http://localhost:5173` | Used to print invite links, and the default passkey site. |
+| `WEBAUTHN_RP_ID` | host name of `PUBLIC_URL` | The site passkeys belong to. A host name, never an IP address. Changing it makes every passkey stop working. |
+| `WEBAUTHN_ORIGINS` | `PUBLIC_URL` | Comma-separated exact addresses the app is opened at. |
 | `BOOTSTRAP_TOKEN` | none | At least 24 characters. While no security admin exists, `<PUBLIC_URL>/invite/<token>` creates the first one (valid 24 h). Remove it afterwards. |
 | `INVITE_TTL_HOURS` | `72` | How long a staff invite link works. |
 | `SMS_PROVIDER` | `demo` in demo mode, empty otherwise | Only `demo` exists so far (code shown on screen, demo mode only). |
@@ -94,8 +96,22 @@ container. After changing `backend/db/init`, run `docker compose down -v` first 
    Or: `python -m app.accounts bootstrap "Full Name"` prints a one-time link.
 4. That admin invites everyone else from Security > Accounts.
 
+## Passkeys
+
+Staff sign in with a password and a passkey: the phone or laptop's own fingerprint, face or PIN (a platform passkey;
+user verification is required). The passkey is set up while accepting the invite, and the account exists only once
+that succeeds. The signature counter must rise at every sign-in; if it goes backwards (a copied passkey) the sign-in is
+refused and the security admin gets a high "Passkey refused" alert. Passkeys that sync between devices (iCloud,
+Google Password Manager) report a counter of 0, which is allowed.
+
+**Lost or new device:** Security > Accounts > "New device link". The link (24 hours, once) sets up a passkey on the
+new device, removes the old passkeys and ends open sessions. Confirm who is asking before sending it.
+
+**Demo mode:** the demo staff have no passkey and keep the on-screen code; signed-in staff can add one
+(`POST /api/auth/passkeys`), after which only the passkey works. The honey account never has one. Tests use a software
+authenticator (`backend/tests/soft_authenticator.py`) and the browser checks use Chrome's virtual authenticator.
+
 ## Not done yet
 
 - **Text messages.** No SMS provider is connected. Outside demo mode survivors are told to call the helpline. Twilio
   or MSG91 plug into `backend/app/sms.py`; either needs DLT registration of the sender ID and message template in India.
-- **Staff second factor.** Outside demo mode the staff code has nowhere to go until passkeys arrive (Phase 6).

@@ -8,8 +8,23 @@ import pytest
 from app import accounts, config, crypto, sms
 from app.db import get_db
 from tests.helpers import DEMO_PASSWORD, sql
+from tests.soft_authenticator import SoftAuthenticator
 
 GOOD_PASSWORD = "monsoon kites over the lake"
+
+
+def join(kv, token: str, username: str, password: str = GOOD_PASSWORD, expect: int = 200) -> SoftAuthenticator:
+    """Accept an invite the way the browser does: username and password, then set up a passkey."""
+    device = SoftAuthenticator()
+    step = kv.post(f"/invites/{token}/accept", {"username": username, "password": password}, None).json()
+    kv.post(f"/invites/{token}/passkey", {"challenge_id": step["challenge_id"], "credential": device.create(step["options"])}, None, expect=expect)
+    return device
+
+
+def passkey_login(kv, username: str, device: SoftAuthenticator, password: str = GOOD_PASSWORD) -> dict:
+    s = kv.post("/auth/staff/login", {"username": username, "password": password}, None).json()
+    assert s["method"] == "passkey"
+    return kv.post("/auth/passkeys/verify", {"challenge_id": s["challenge_id"], "credential": device.get(s["options"])}, None).json()
 
 
 def invite(kv, **over) -> str:
@@ -36,15 +51,14 @@ def test_an_invited_officer_joins_and_signs_in(kv):
     token = invite(kv)
     seen = kv.get(f"/invites/{token}", None).json()
     assert seen == {"role": "officer", "display_name": "SI Farah Khan", "badge": "KA-4777",
-                    "station": "Bengaluru South Police Station", "expires_at": seen["expires_at"], "bootstrap": False}
+                    "station": "Bengaluru South Police Station", "expires_at": seen["expires_at"], "bootstrap": False, "reenrol": False}
     assert kv.post(f"/invites/{token}/accept", {"username": "farah.khan", "password": "short"}, None, expect=400)
     weak = kv.post(f"/invites/{token}/accept", {"username": "farah.khan", "password": "farah.khan2026!"}, None, expect=400)
     assert "too easy" in weak.json()["detail"]
-    assert kv.post(f"/invites/{token}/accept", {"username": "farah.khan", "password": GOOD_PASSWORD}, None).json() == {"ok": True, "username": "farah.khan"}
+    device = join(kv, token, "farah.khan")
     kv.post(f"/invites/{token}/accept", {"username": "farah.k", "password": GOOD_PASSWORD}, None, expect=404)
     kv.get(f"/invites/{token}", None, expect=404)
-    login = kv.post("/auth/staff/login", {"username": "farah.khan", "password": GOOD_PASSWORD}, None).json()
-    farah = kv.post("/auth/verify", {"challenge_id": login["challenge_id"], "code": login["demo_code"]}, None).json()
+    farah = passkey_login(kv, "farah.khan", device)
     assert farah["user"]["role"] == "officer" and farah["user"]["station"]["id"] == "BLR-S"
     states = [i["state"] for i in kv.get("/admin/invites", kv.staff("anita.desai")).json()]
     assert states == ["used"]
@@ -86,9 +100,7 @@ def test_taken_usernames_are_refused(kv):
 
 def test_a_new_officer_sees_no_cases_until_assigned(story):
     token = invite(story)
-    story.post(f"/invites/{token}/accept", {"username": "farah.khan", "password": GOOD_PASSWORD}, None)
-    s = story.post("/auth/staff/login", {"username": "farah.khan", "password": GOOD_PASSWORD}, None).json()
-    farah = story.post("/auth/verify", {"challenge_id": s["challenge_id"], "code": s["demo_code"]}, None).json()["token"]
+    farah = passkey_login(story, "farah.khan", join(story, token, "farah.khan"))["token"]
     story.beat(farah)
     assert story.get("/police/cases", farah).json() == []
     story.get(f"/police/cases/{story.ids['a']}", farah, expect=404)
@@ -101,7 +113,7 @@ def test_the_first_security_admin_link_works_once_and_only_while_there_is_none(k
     kv.get(f"/invites/{token}", None, expect=404)  # Anita exists, so the bootstrap link is dead
     sql("UPDATE users SET role = 'supervisor', station_id = 'BLR-S' WHERE username = 'anita.desai'")
     assert kv.get(f"/invites/{token}", None).json()["bootstrap"] is True
-    kv.post(f"/invites/{token}/accept", {"username": "first.admin", "password": GOOD_PASSWORD}, None)
+    join(kv, token, "first.admin")
     assert sql("SELECT role FROM users WHERE username = 'first.admin'") == [{"role": "security"}]
     kv.get(f"/invites/{token}", None, expect=404)
 
@@ -113,7 +125,7 @@ def test_bootstrap_token_from_the_environment(kv, monkeypatch):
     accounts.ensure_bootstrap_invite()
     accounts.ensure_bootstrap_invite()  # every start-up calls it; one invite only
     assert sql("SELECT COUNT(*) AS n FROM invites WHERE purpose = 'bootstrap'") == [{"n": 1}]
-    kv.post(f"/invites/{token}/accept", {"username": "first.admin", "password": GOOD_PASSWORD}, None)
+    join(kv, token, "first.admin")
     monkeypatch.setattr(accounts, "BOOTSTRAP_TOKEN", "short")
     with pytest.raises(RuntimeError):
         accounts.ensure_bootstrap_invite()

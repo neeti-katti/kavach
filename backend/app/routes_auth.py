@@ -1,11 +1,11 @@
-"""Sign-in: survivors use a phone OTP; staff use a password plus a second-factor code."""
+"""Sign-in: survivors use a phone OTP; staff use a password plus a passkey (demo staff without one: an on-screen code)."""
 import re
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import audit, camera, crypto, sms
+from . import audit, camera, crypto, passkeys, sms
 from .auth import (DUMMY_HASH, consume_challenge, create_session, current_user, end_session, new_challenge,
                    hash_password, needs_rehash, public_user, verify_password)
 from .config import DEMO_MODE, DEMO_STAFF_PASSWORD, DEMO_SURVIVOR_PHONE, OTP_SENDS_PER_HOUR
@@ -48,9 +48,14 @@ def staff_login(body: StaffLogin, request: Request, db: DB = Depends(db_dep, sco
         raise_alert(db, "honey_login", "critical", f"Sign-in with planted credentials '{username}'", actor=dict(user), request=request, target=username)
         token, expires = create_session(db, dict(user))
         return {"token": token, "expires_at": expires, "user": public_user(db, dict(user))}
-    challenge_id, code = new_challenge(db, user["id"], "staff_2fa")
     audit.log(db, "password_ok", actor=dict(user))
-    return {"challenge_id": challenge_id, "method": "authenticator", "demo_code": code if DEMO_MODE else None}
+    if passkeys.has_passkey(db, user["id"]):
+        return passkeys.login_options(db, user["id"])
+    if not DEMO_MODE:
+        db.commit()
+        raise HTTPException(403, "This account has no passkey yet. Ask your security admin for a set-up link.")
+    challenge_id, code = new_challenge(db, user["id"], "staff_2fa")  # demo staff without a passkey: on-screen code
+    return {"challenge_id": challenge_id, "method": "code", "demo_code": code}
 
 
 @router.post("/survivor/start")

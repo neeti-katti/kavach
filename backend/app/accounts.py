@@ -10,16 +10,17 @@ Command line (from backend/, with DATABASE_URL set):
 """
 import csv
 import hashlib
+import json
 import random
 import re
 import secrets
 import sys
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import audit, vault
+from . import audit, passkeys, vault
 from .auth import hash_password, password_problem, require_roles
 from .config import BOOTSTRAP_TOKEN, CASE_YEAR, INVITE_TTL_HOURS, PUBLIC_URL
 from .db import DB, db_dep, get_db, now_iso
@@ -123,7 +124,8 @@ def revoke_invite(invite_id: int, user: dict = Depends(security_only), db: DB = 
 
 @router.get("/admin/staff")
 def list_staff(user: dict = Depends(security_only), db: DB = Depends(db_dep, scope="function")):
-    rows = db.execute("SELECT u.id, u.username, u.display_name, u.role, u.badge, u.station_id, u.locked, u.created_at "
+    rows = db.execute("SELECT u.id, u.username, u.display_name, u.role, u.badge, u.station_id, u.locked, u.created_at, "
+                      "(SELECT COUNT(*) FROM passkeys p WHERE p.user_id = u.id) AS passkeys "
                       "FROM users u WHERE u.role IN ('officer','supervisor','security') AND u.is_honey = 0 ORDER BY u.role, u.display_name")
     return [dict(r) | {"locked": bool(r["locked"])} for r in rows]
 
@@ -136,8 +138,8 @@ def list_stations(user: dict = Depends(security_only), db: DB = Depends(db_dep, 
 # The invited person ------------------------------------------------------------------------------------------------
 
 class AcceptIn(BaseModel):
-    username: str = Field(min_length=3, max_length=32)
-    password: str = Field(min_length=1, max_length=128)
+    username: str | None = Field(default=None, max_length=32)  # not used for a re-enrolment link
+    password: str | None = Field(default=None, max_length=128)
 
 
 def _open_invite(db: DB, token: str):
@@ -152,30 +154,77 @@ def view_invite(token: str, db: DB = Depends(db_dep, scope="function")):
     r = _open_invite(db, token)
     station = db.execute("SELECT name FROM stations WHERE id = ?", (r["station_id"],)).fetchone() if r["station_id"] else None
     return {"role": r["role"], "display_name": r["display_name"], "badge": r["badge"], "station": station["name"] if station else None,
-            "expires_at": r["expires_at"], "bootstrap": r["purpose"] == "bootstrap"}
+            "expires_at": r["expires_at"], "bootstrap": r["purpose"] == "bootstrap", "reenrol": r["purpose"] == "reenrol"}
 
 
 @router.post("/invites/{token}/accept")
-def accept_invite(token: str, body: AcceptIn, request: Request, db: DB = Depends(db_dep, scope="function")):
-    db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (_sha(token),))  # one acceptance per link, even when clicked twice
+def accept_invite(token: str, body: AcceptIn, db: DB = Depends(db_dep, scope="function")):
+    """Step 1: check the chosen username and password (new staff) and return the passkey set-up request.
+    Nothing is created yet: the account exists only once the passkey is set up (step 2)."""
     r = _open_invite(db, token)
-    username = body.username.strip().lower()
+    if r["purpose"] == "reenrol":
+        u = db.execute("SELECT username, display_name FROM users WHERE id = ?", (r["user_id"],)).fetchone()
+        return passkeys.registration_options(db, purpose="invite", user_name=u["username"], display_name=u["display_name"],
+                                             invite_id=r["id"])
+    username = (body.username or "").strip().lower()
     if not USERNAME.match(username):
         raise HTTPException(400, "Usernames are 3-32 characters: small letters, digits, dot, dash or underscore, starting with a letter.")
     if db.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
         raise HTTPException(409, "This username is taken. Choose another.")
-    problem = password_problem(body.password, username)
+    problem = password_problem(body.password or "", username)
     if problem:
         raise HTTPException(400, problem)
+    return passkeys.registration_options(db, purpose="invite", user_name=username, display_name=r["display_name"], invite_id=r["id"],
+                                         data={"username": username, "password_hash": hash_password(body.password)})
+
+
+@router.post("/invites/{token}/passkey")
+def finish_invite(token: str, body: passkeys.Ceremony, db: DB = Depends(db_dep, scope="function")):
+    """Step 2: the passkey is checked; then the account is created (or, for re-enrolment, its passkeys replaced)."""
+    db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (_sha(token),))  # one use per link, even when clicked twice
+    r = _open_invite(db, token)
+    ch = passkeys.take_challenge(db, body.challenge_id, "invite")
+    if ch["invite_id"] != r["id"]:
+        raise HTTPException(400, "This passkey request has expired. Start again.")
+    cred = passkeys.verify_registration(ch, body.credential)
+    if r["purpose"] == "reenrol":
+        uid = r["user_id"]
+        db.execute("DELETE FROM passkeys WHERE user_id = ?", (uid,))  # the lost device's passkey stops working
+        db.execute("DELETE FROM sessions WHERE user_id = ?", (uid,))
+        passkeys.store_passkey(db, uid, cred)
+        db.execute("UPDATE invites SET used_at = ?, used_by_user_id = ? WHERE id = ?", (now_iso(), uid, r["id"]))
+        audit.log(db, "passkey_reenrolled", actor={"id": uid, "role": r["role"]}, detail=f"invite={r['id']}")
+        u = db.execute("SELECT username FROM users WHERE id = ?", (uid,)).fetchone()
+        return {"ok": True, "username": u["username"]}
+    data = json.loads(ch["data"])
+    if db.execute("SELECT 1 FROM users WHERE username = ?", (data["username"],)).fetchone():
+        raise HTTPException(409, "This username is taken. Choose another.")
     uid = db.execute(
         "INSERT INTO users(role, username, password_hash, display_name, badge, gender, station_id, child_trained, created_at) "
         "VALUES (?,?,?,?,?,?,?,?,?) RETURNING id",
-        (r["role"], username, hash_password(body.password), r["display_name"], r["badge"], r["gender"], r["station_id"],
+        (r["role"], data["username"], data["password_hash"], r["display_name"], r["badge"], r["gender"], r["station_id"],
          r["child_trained"], now_iso()),
     ).lastrowid
+    passkeys.store_passkey(db, uid, cred)
     db.execute("UPDATE invites SET used_at = ?, used_by_user_id = ? WHERE id = ?", (now_iso(), uid, r["id"]))
     audit.log(db, "account_created", actor={"id": uid, "role": r["role"]}, detail=f"invite={r['id']} purpose={r['purpose']}")
-    return {"ok": True, "username": username}
+    return {"ok": True, "username": data["username"]}
+
+
+@router.post("/admin/staff/{user_id}/reenrol")
+def reenrol(user_id: int, user: dict = Depends(security_only), db: DB = Depends(db_dep, scope="function")):
+    """Recovery for a lost or replaced device: a one-time link that sets up a new passkey and removes the old ones."""
+    u = db.execute("SELECT * FROM users WHERE id = ? AND role IN ('officer','supervisor','security') AND is_honey = 0",
+                   (user_id,)).fetchone()
+    if not u:
+        raise HTTPException(404, "Not found")
+    db.execute("UPDATE invites SET revoked_at = ? WHERE user_id = ? AND purpose = 'reenrol' AND used_at IS NULL AND revoked_at IS NULL",
+               (now_iso(), user_id))
+    token = create_invite(db, role=u["role"], display_name=u["display_name"], badge=u["badge"], gender=u["gender"],
+                          station_id=u["station_id"], child_trained=bool(u["child_trained"]), created_by=user["id"],
+                          purpose="reenrol", hours=24)
+    db.execute("UPDATE invites SET user_id = ? WHERE token_hash = ?", (user_id, _sha(token)))
+    return {"link": f"{PUBLIC_URL}/invite/{token}", "token": token, "expires_in_hours": 24}
 
 
 # Stations and decoys --------------------------------------------------------------------------------------------

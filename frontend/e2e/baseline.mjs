@@ -15,7 +15,7 @@ const chrome = await launchChrome()
 let failed = 1
 try {
   const { base, api, login, survivor } = stack
-  const { evaluate, waitFor, openAs, typeText, send, on, setCamera } = chrome
+  const { evaluate, waitFor, openAs, typeText, send, on, setCamera, addPasskeyDevice } = chrome
   const kavitha = await login('kavitha.rao')
   const caseA = (await api('/police/cases', { token: kavitha })).data.find((c) => c.is_child).id
   const bodyText = 'document.body.innerText'
@@ -110,7 +110,7 @@ try {
       assert(status === 401, 'the session is still open on the server')
       await send('Fetch.disable')
     }],
-    ['Accounts: the security admin invites an officer, who joins through the link and signs in', async () => {
+    ['Accounts: an invited officer sets up a passkey, then signs in with password and passkey', async () => {
       const clickButton = (label) => evaluate(`[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === ${JSON.stringify(label)}).click()`)
       const fill = async (id, text) => { await evaluate(`document.getElementById(${JSON.stringify(id)}).focus()`); await typeText(text, 4) }
       const choose = (id, value) => evaluate(`(() => { const el = document.getElementById(${JSON.stringify(id)});
@@ -127,6 +127,7 @@ try {
       await waitFor(`${bodyText}.includes('/invite/')`, 10_000, 'invite link shown')
       const link = await evaluate("[...document.querySelectorAll('p')].map((p) => p.innerText).find((t) => t.includes('/invite/'))")
       const token = link.trim().split('/invite/')[1]
+      await addPasskeyDevice()
       await openAs(base, null, `/invite/${token}`)
       await waitFor(`${bodyText}.includes('SI Farah Khan') && ${bodyText}.includes('Bengaluru South Police Station')`, 15_000, 'invite details')
       await fill('inv-user', 'farah.khan')
@@ -134,9 +135,19 @@ try {
       await fill('inv-pass2', 'monsoon kites over the lake')
       await clickButton('Create my account')
       await waitFor(`${bodyText}.includes('Account created')`, 15_000, '"Account created"')
-      const signIn = await api('/auth/staff/login', { body: { username: 'farah.khan', password: 'monsoon kites over the lake' } })
-      assert(signIn.status === 200 && signIn.data.challenge_id, `sign-in failed: ${signIn.status}`)
       assert((await api(`/invites/${token}`)).status === 404, 'the link still works after use')
+      // Sign in through the real screen: password, then the passkey (no code box appears).
+      await openAs(base, null, '/')
+      await waitFor("[...document.querySelectorAll('[role=tab]')].some((b) => b.innerText.includes('Police'))", 15_000, 'Police tab')
+      await evaluate("[...document.querySelectorAll('[role=tab]')].find((b) => b.innerText.includes('Police')).click()")
+      await waitFor("!!document.querySelector('input[autocomplete=username]')")
+      await evaluate("document.querySelector('input[autocomplete=username]').focus()")
+      await typeText('farah.khan', 4)
+      await evaluate("document.querySelector('input[type=password]').focus()")
+      await typeText('monsoon kites over the lake', 4)
+      await evaluate("document.querySelector('input[type=password]').form.requestSubmit()")
+      await waitFor("location.pathname.startsWith('/police')", 15_000, 'signed in to the police area')
+      assert(!(await evaluate(`${bodyText}.includes('Verification code')`)), 'a code box appeared')
     }],
   ])
 } finally {

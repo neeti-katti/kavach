@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ArrowRight, Fingerprint, HeartHandshake, LockKeyhole, Radar, ShieldCheck, Smartphone, UserCheck } from 'lucide-react'
 import { api } from '../api'
+import { signInWithPasskey } from '../webauthn'
 import { ROLE_HOME, useAuth } from '../auth'
 import { HeroScene } from '../components/art'
 import { LogoTile } from '../components/Logo'
@@ -75,7 +76,15 @@ export default function Login() {
         navigate(ROLE_HOME[r.user.role] ?? '/', { replace: true })
         return
       }
-      setChallenge({ id: r.challenge_id, hint: 'Enter the 6-digit code from your authenticator app.', demoCode: r.demo_code })
+      if (r.method === 'passkey') { // the device asks for fingerprint, face or PIN
+        const credential = await signInWithPasskey(r.options)
+        const s = await api('/auth/passkeys/verify', { method: 'POST', body: { challenge_id: r.challenge_id, credential } })
+        signIn(s.token, s.user)
+        toast(`Signed in as ${s.user.display_name}.`, 'success')
+        navigate(ROLE_HOME[s.user.role] ?? '/', { replace: true })
+        return
+      }
+      setChallenge({ id: r.challenge_id, hint: 'Demo account without a passkey: enter the 6-digit code.', demoCode: r.demo_code })
     })
   }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Copy, MailPlus, UserPlus, Users, XCircle } from 'lucide-react'
+import { Copy, KeyRound, MailPlus, UserPlus, Users, XCircle } from 'lucide-react'
 import { api } from '../../api'
 import { useToast } from '../../components/toast'
 import { Button, Card, CardHeader, EmptyState, Field, Modal, PageHeader, Skeleton, StatusPill, Table, inputClass } from '../../components/ui'
@@ -35,6 +35,12 @@ export default function AccountsPage() {
   async function revoke(i) {
     try { await api(`/admin/invites/${i.id}/revoke`, { method: 'POST', body: {} }); toast('Invite revoked.', 'success'); reloadInvites() } catch (e) { toast(e.message, 'error') }
   }
+  async function reenrol(u) {
+    try {
+      const r = await api(`/admin/staff/${u.id}/reenrol`, { method: 'POST', body: {} })
+      setLink({ url: r.link, name: u.display_name, hours: r.expires_in_hours, reenrol: true })
+    } catch (e) { toast(e.message, 'error') }
+  }
   async function copy() {
     try { await navigator.clipboard.writeText(link.url); toast('Link copied.', 'success') } catch { toast('Copy failed. Select the link and copy it.', 'error') }
   }
@@ -69,7 +75,9 @@ export default function AccountsPage() {
             { key: 'badge', label: 'Badge', render: (u) => <span className="font-mono text-muted">{u.badge ?? '—'}</span> },
             { key: 'role', label: 'Role', render: (u) => <span className="text-muted">{ROLE_NAMES[u.role]}</span> },
             { key: 'station', label: 'Station', render: (u) => <span className="text-muted">{u.station_id ?? '—'}</span> },
+            { key: 'pk', label: 'Passkeys', render: (u) => <span className="text-muted">{u.passkeys}</span> },
             { key: 'state', label: '', render: (u) => u.locked && <StatusPill tone="danger">locked</StatusPill> },
+            { key: 'act', label: '', render: (u) => <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => reenrol(u)}>New device link</Button> },
           ]} />
         )}
       </Card>
@@ -111,6 +119,7 @@ export default function AccountsPage() {
         {link && (
           <>
             <p>Send this link to <span className="font-semibold text-text">{link.name}</span>. It works once and expires in {link.hours} hours.</p>
+            {link.reenrol && <p className="mt-2">For a lost or replaced device: it sets up a passkey on the new device and stops the old ones. Confirm who is asking before sending it.</p>}
             <p className="mt-3 rounded-xl border border-line bg-ink/60 p-3 font-mono text-xs break-all text-text">{link.url}</p>
             <p className="mt-3 text-faint">This is the only time the link is shown. If it is lost, revoke it and make a new one.</p>
           </>

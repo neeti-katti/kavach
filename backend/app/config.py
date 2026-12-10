@@ -81,6 +81,12 @@ INVITE_TTL_HOURS = _int("INVITE_TTL_HOURS", 72, 72)
 BOOTSTRAP_TOKEN = os.environ.get("BOOTSTRAP_TOKEN", "").strip()
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:5173").rstrip("/")  # used to print invite links
 
+# Passkeys (WebAuthn). The relying-party ID is the site's host name (no port, never an IP address); the origins are
+# the exact addresses the app is opened at.
+from urllib.parse import urlparse as _urlparse  # noqa: E402
+WEBAUTHN_RP_ID = os.environ.get("WEBAUTHN_RP_ID", "").strip() or (_urlparse(PUBLIC_URL).hostname or "localhost")
+WEBAUTHN_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("WEBAUTHN_ORIGINS", PUBLIC_URL).split(",") if o.strip()]
+
 # Survivor sign-in codes go out by text message. "demo" shows the code on screen and works only in demo mode.
 # Real providers (Twilio or MSG91) are not connected yet; see docs/configuration.md.
 SMS_PROVIDER = os.environ.get("SMS_PROVIDER", "demo" if DEMO_MODE else "").strip().lower()

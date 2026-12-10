@@ -30,9 +30,11 @@ export async function startStack({ build = true } = {}) {
   }
   const work = mkdtempSync(join(tmpdir(), 'kv-e2e-'))
   const port = 8800 + Math.floor(Math.random() * 150)
-  const base = `http://127.0.0.1:${port}`
+  // The browser opens the app at localhost (passkeys refuse an IP address as the site); the API helper uses 127.0.0.1.
+  const base = `http://localhost:${port}`
+  const apiBase = `http://127.0.0.1:${port}`
   const env = {
-    ...process.env, PORT: String(port), KAVACH_API_BASE: `${base}/api`,
+    ...process.env, PORT: String(port), KAVACH_API_BASE: `${apiBase}/api`, PUBLIC_URL: base,
     // The kavach_test database of the local Postgres (docker compose up -d db); it is emptied and re-seeded.
     DATABASE_URL: process.env.KAVACH_TEST_DATABASE_URL || 'postgresql+psycopg://kavach_app:kavach_app_dev@localhost:5433/kavach_test',
     MIGRATION_DATABASE_URL: process.env.KAVACH_TEST_OWNER_URL || 'postgresql+psycopg://kavach_owner:kavach_owner_dev@localhost:5433/kavach_test',
@@ -44,7 +46,7 @@ export async function startStack({ build = true } = {}) {
   try {
     let up = false
     for (let i = 0; i < 120 && !up; i++) {
-      try { up = (await fetch(`${base}/api/health`)).ok } catch { await sleep(250) }
+      try { up = (await fetch(`${apiBase}/api/health`)).ok } catch { await sleep(250) }
     }
     if (!up) throw new Error('API did not start')
     const demo = spawnSync(PYTHON, ['-m', 'app.demo'], { cwd: BACKEND, env, encoding: 'utf8' })
@@ -57,7 +59,7 @@ export async function startStack({ build = true } = {}) {
     const init = { method: method ?? (body ? 'POST' : 'GET'), headers, body: body ? JSON.stringify(body) : undefined }
     // One retry on a network error: Node can reuse a keep-alive connection at the moment the server closes it (uvicorn
     // closes idle connections after 5 s), and the request then fails before reaching the server.
-    const res = await fetch(`${base}/api${path}`, init).catch(() => sleep(200).then(() => fetch(`${base}/api${path}`, init)))
+    const res = await fetch(`${apiBase}/api${path}`, init).catch(() => sleep(200).then(() => fetch(`${apiBase}/api${path}`, init)))
     const data = await res.json().catch(() => null)
     return { status: res.status, data }
   }
@@ -153,6 +155,12 @@ export async function launchChrome(extraFlags = []) {
     await page.send('IO.close', { handle: r.stream })
     return Buffer.concat(chunks)
   }
+  /** A built-in fingerprint reader that always says yes (Chrome's virtual authenticator). */
+  const addPasskeyDevice = async () => {
+    await page.send('WebAuthn.enable', { enableUI: false })
+    return (await page.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal',
+      hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } })).authenticatorId
+  }
   /** Allow or block the camera for a site, as the person would in the address bar. */
   const setCamera = (origin, setting) => browser.send('Browser.setPermission', { permission: { name: 'camera' }, setting, origin })
   const close = async () => {
@@ -161,7 +169,7 @@ export async function launchChrome(extraFlags = []) {
     await sleep(600)
     try { rmSync(profile, { recursive: true, force: true }) } catch { /* Chrome may still hold files */ }
   }
-  return { send: page.send, on: page.on, browserSend: browser.send, evaluate, waitFor, navigate, openAs, typeText, pdf, setCamera, close }
+  return { send: page.send, on: page.on, browserSend: browser.send, evaluate, waitFor, navigate, openAs, typeText, pdf, setCamera, addPasskeyDevice, close }
 }
 
 /** Runs named checks in order and prints PASS/FAIL lines; returns the number of failures. */

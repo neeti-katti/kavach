@@ -8,7 +8,7 @@ from tests.helpers import CHILD_IDENTITY, DECOY_IDENTITY, HINDI_IDENTITY, SURVIV
 
 def _sign_in(kv, username):
     r = kv.post("/auth/staff/login", {"username": username, "password": DEMO_STAFF_PASSWORD}, expect=200).json()
-    assert r["method"] == "authenticator" and len(r["demo_code"]) == 6
+    assert r["method"] == "code" and len(r["demo_code"]) == 6
     return kv.post("/auth/verify", {"challenge_id": r["challenge_id"], "code": r["demo_code"]}, expect=200).json()["user"]
 
 
