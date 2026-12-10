@@ -110,6 +110,34 @@ try {
       assert(status === 401, 'the session is still open on the server')
       await send('Fetch.disable')
     }],
+    ['Accounts: the security admin invites an officer, who joins through the link and signs in', async () => {
+      const clickButton = (label) => evaluate(`[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === ${JSON.stringify(label)}).click()`)
+      const fill = async (id, text) => { await evaluate(`document.getElementById(${JSON.stringify(id)}).focus()`); await typeText(text, 4) }
+      const choose = (id, value) => evaluate(`(() => { const el = document.getElementById(${JSON.stringify(id)});
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, ${JSON.stringify(value)});
+        el.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+      await openAs(base, await login('anita.desai'), '/security/accounts')
+      await waitFor("[...document.querySelectorAll('button')].some((b) => b.innerText.trim() === 'Invite staff')", 15_000, 'Invite staff button')
+      await clickButton('Invite staff')
+      await waitFor("!!document.getElementById('ac-name')")
+      await fill('ac-name', 'SI Farah Khan')
+      await fill('ac-badge', 'KA-4777')
+      await choose('ac-station', 'BLR-S')
+      await clickButton('Create link')
+      await waitFor(`${bodyText}.includes('/invite/')`, 10_000, 'invite link shown')
+      const link = await evaluate("[...document.querySelectorAll('p')].map((p) => p.innerText).find((t) => t.includes('/invite/'))")
+      const token = link.trim().split('/invite/')[1]
+      await openAs(base, null, `/invite/${token}`)
+      await waitFor(`${bodyText}.includes('SI Farah Khan') && ${bodyText}.includes('Bengaluru South Police Station')`, 15_000, 'invite details')
+      await fill('inv-user', 'farah.khan')
+      await fill('inv-pass', 'monsoon kites over the lake')
+      await fill('inv-pass2', 'monsoon kites over the lake')
+      await clickButton('Create my account')
+      await waitFor(`${bodyText}.includes('Account created')`, 15_000, '"Account created"')
+      const signIn = await api('/auth/staff/login', { body: { username: 'farah.khan', password: 'monsoon kites over the lake' } })
+      assert(signIn.status === 200 && signIn.data.challenge_id, `sign-in failed: ${signIn.status}`)
+      assert((await api(`/invites/${token}`)).status === 404, 'the link still works after use')
+    }],
   ])
 } finally {
   await chrome.close()

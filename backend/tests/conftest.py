@@ -19,6 +19,8 @@ for _key in ("KAVACH_VAULT_KEY", "KAVACH_LOOKUP_KEY"):
 os.environ.update({
     "DATABASE_URL": _APP_URL,
     "MIGRATION_DATABASE_URL": _OWNER_URL,
+    "ARGON2_MEMORY_KIB": "1024",  # fast hashing for tests only (production default: 64 MiB, 3 passes)
+    "ARGON2_TIME_COST": "1",
     "KAVACH_KEYS_DIR": str(_TMP / "keys"),
     "KAVACH_DEMO_MODE": "1",
     "KAVACH_LOAD_DEMO": "0",

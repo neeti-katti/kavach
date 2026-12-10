@@ -1,13 +1,14 @@
 """Sign-in: survivors use a phone OTP; staff use a password plus a second-factor code."""
 import re
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import audit, camera, crypto
+from . import audit, camera, crypto, sms
 from .auth import (DUMMY_HASH, consume_challenge, create_session, current_user, end_session, new_challenge,
-                   public_user, verify_password)
-from .config import DEMO_MODE, DEMO_STAFF_PASSWORD, DEMO_SURVIVOR_PHONE
+                   hash_password, needs_rehash, public_user, verify_password)
+from .config import DEMO_MODE, DEMO_STAFF_PASSWORD, DEMO_SURVIVOR_PHONE, OTP_SENDS_PER_HOUR
 from .db import DB, db_dep, now_iso
 from .security import raise_alert
 
@@ -40,6 +41,8 @@ def staff_login(body: StaffLogin, request: Request, db: DB = Depends(db_dep, sco
         raise HTTPException(401, "Wrong username or password.")
     if user["locked"]:
         raise HTTPException(423, "This account is locked. Contact the security admin.")
+    if not user["is_honey"] and needs_rehash(user["password_hash"]):  # upgrade an older hash now that we know the password
+        db.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(body.password), user["id"]))
     if user["is_honey"]:
         # Honey credentials: let the intruder in to an empty view, skip the second factor, and raise the alarm.
         raise_alert(db, "honey_login", "critical", f"Sign-in with planted credentials '{username}'", actor=dict(user), request=request, target=username)
@@ -55,6 +58,8 @@ def survivor_start(body: SurvivorStart, db: DB = Depends(db_dep, scope="function
     phone = re.sub(r"\D", "", body.phone)[-10:]
     if len(phone) != 10 or phone[0] not in "6789":
         raise HTTPException(400, "Enter a 10-digit mobile number.")
+    if sms.provider() is None:
+        raise HTTPException(503, "Sign-in by text message is not available right now. Please call the helpline.")
     phone_hash = crypto.lookup_hash(phone)
     user = db.execute("SELECT * FROM users WHERE phone_hash = ?", (phone_hash,)).fetchone()
     if not user:
@@ -67,8 +72,17 @@ def survivor_start(body: SurvivorStart, db: DB = Depends(db_dep, scope="function
         audit.log(db, "survivor_account_created", actor=dict(user))
     if user["locked"]:
         raise HTTPException(423, "This account is locked. Please contact the helpline.")
+    since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat(timespec="seconds")
+    sent = db.execute("SELECT COUNT(*) FROM challenges WHERE user_id = ? AND purpose = 'survivor_otp' AND created_at >= ?",
+                      (user["id"], since)).fetchone()[0]
+    if sent >= OTP_SENDS_PER_HOUR:
+        raise HTTPException(429, "Too many codes sent to this number. Please wait an hour or call the helpline.")
     challenge_id, code = new_challenge(db, user["id"], "survivor_otp")
-    return {"challenge_id": challenge_id, "sent_to": "******" + phone[-4:], "demo_code": code if DEMO_MODE else None}
+    try:
+        result = sms.send_code(phone, code)
+    except sms.SmsUnavailable:
+        raise HTTPException(503, "Sign-in by text message is not available right now. Please call the helpline.")
+    return {"challenge_id": challenge_id, "sent_to": "******" + phone[-4:], "demo_code": result.shown_code}
 
 
 @router.post("/verify")

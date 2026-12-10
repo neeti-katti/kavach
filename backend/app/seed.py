@@ -10,6 +10,11 @@ from .config import CASE_YEAR, DEMO_STAFF_PASSWORD, DEMO_SURVIVOR_PHONE
 from .db import get_db, init_schema, now_iso
 from .intake import reserve_case_number
 
+
+def ensure_decoys() -> int:
+    from .accounts import ensure_decoys as _ensure
+    return _ensure()
+
 STATIONS = [
     # id, name, city, city_code, pin code prefixes
     ("BLR-S", "Bengaluru South Police Station", "Bengaluru", "BLR", "560,561,562"),
@@ -106,7 +111,7 @@ def ensure_honey() -> None:
         )
 
 
-TABLES = ["public_copies", "calls", "reveals", "vault_files", "vault_fields", "alerts", "audit_log", "challenges", "sessions",
+TABLES = ["invites", "public_copies", "calls", "reveals", "vault_files", "vault_fields", "alerts", "audit_log", "challenges", "sessions",
           "cases", "case_counters", "blocked_clients", "users", "stations"]
 
 
@@ -120,9 +125,15 @@ def reset_in_place() -> None:
         db.execute(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE")
     seed_if_empty()
     ensure_honey()
+    ensure_decoys()
 
 
 def seed_if_empty() -> bool:
+    """Demo mode only: the synthetic stations, staff, survivor and decoys. A real deployment starts empty: stations
+    come from `python -m app.accounts import-stations`, staff from invites (see app/accounts.py)."""
+    from .config import DEMO_MODE
+    if not DEMO_MODE:
+        return False
     with get_db() as db:
         if db.execute("SELECT COUNT(*) FROM stations").fetchone()[0]:
             return False

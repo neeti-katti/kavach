@@ -68,3 +68,20 @@ CASE_YEAR = _int("CASE_YEAR", 2026, 2026)
 # Demo: 2 minutes to accept, 60 seconds per reveal. Real deployment: 2 hours to accept, 30 minutes per reveal.
 ACCEPT_WINDOW_SECONDS = _int("ACCEPT_WINDOW_SECONDS", 120, 7200)
 REVEAL_SECONDS = _int("REVEAL_SECONDS", 60, 1800)
+
+# Password hashing (argon2id). Lower only for tests.
+ARGON2_MEMORY_KIB = _int("ARGON2_MEMORY_KIB", 65536, 65536)
+ARGON2_TIME_COST = _int("ARGON2_TIME_COST", 3, 3)
+
+# Accounts. Staff join through one-time invite links that the security admin creates.
+INVITE_TTL_HOURS = _int("INVITE_TTL_HOURS", 72, 72)
+# The first security admin: set BOOTSTRAP_TOKEN (a long random string), open <PUBLIC_URL>/invite/<token> once, then
+# remove the variable. It works only while no security admin exists. `python -m app.accounts bootstrap` does the same
+# from a shell.
+BOOTSTRAP_TOKEN = os.environ.get("BOOTSTRAP_TOKEN", "").strip()
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:5173").rstrip("/")  # used to print invite links
+
+# Survivor sign-in codes go out by text message. "demo" shows the code on screen and works only in demo mode.
+# Real providers (Twilio or MSG91) are not connected yet; see docs/configuration.md.
+SMS_PROVIDER = os.environ.get("SMS_PROVIDER", "demo" if DEMO_MODE else "").strip().lower()
+OTP_SENDS_PER_HOUR = _int("OTP_SENDS_PER_HOUR", 5, 5)  # per phone number: texts cost money and can be abused

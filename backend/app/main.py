@@ -18,6 +18,7 @@ from .routes_police import router as police_router
 from .routes_security import router as security_router
 from .routes_survivor import router as survivor_router
 from .security import client_key, is_blocked, limiter, raise_alert
+from .accounts import ensure_bootstrap_invite, ensure_decoys, router as accounts_router
 from .seed import ensure_honey, seed_if_empty
 
 mimetypes.add_type("image/webp", ".webp")  # slim container images do not know .webp
@@ -28,8 +29,10 @@ async def lifespan(_app: FastAPI):
     crypto.check_keys()  # stop at once if a production key is missing
     init_schema()  # migrations run on every start (as the table owner)
     check_role()  # refuse a database role that skips row-level security
-    seed_if_empty()
-    ensure_honey()
+    seed_if_empty()  # demo mode only
+    ensure_honey()  # the honey account and decoys exist in every mode
+    ensure_decoys()
+    ensure_bootstrap_invite()
     if LOAD_DEMO_ON_START:
         from .demo import load_when_ready
         threading.Thread(target=load_when_ready, daemon=True).start()
@@ -81,6 +84,7 @@ app.include_router(camera_router)
 app.include_router(police_router)
 app.include_router(copies_router)
 app.include_router(security_router)
+app.include_router(accounts_router)
 app.include_router(decoys_router)
 
 

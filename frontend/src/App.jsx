@@ -4,6 +4,8 @@ import { CameraGuard } from './components/CameraGuard'
 import StaffShell from './layouts/StaffShell'
 import SurvivorShell from './layouts/SurvivorShell'
 import Login from './pages/Login'
+import Invite from './pages/Invite'
+import AccountsPage from './pages/security/Accounts'
 import PrintCopy from './pages/PrintCopy'
 import Copies from './pages/police/Copies'
 import RedactionStudio from './pages/police/RedactionStudio'
@@ -31,6 +33,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Login />} />
+      <Route path="/invite/:token" element={<Invite />} />
 
       <Route path="/survivor" element={<RequireRole roles={['survivor', 'helper']}><SurvivorShell /></RequireRole>}>
         <Route index element={<SurvivorHome />} />
@@ -57,6 +60,7 @@ export default function App() {
         <Route path="locked" element={<LockedPage />} />
         <Route path="decoys" element={<DecoysPage />} />
         <Route path="audit" element={<AuditPage />} />
+        <Route path="accounts" element={<AccountsPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

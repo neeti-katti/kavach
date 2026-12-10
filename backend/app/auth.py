@@ -4,30 +4,59 @@ import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 
+from argon2 import PasswordHasher, Type
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from fastapi import Depends, HTTPException, Request
 
 from . import crypto
-from .config import OTP_MAX_ATTEMPTS, OTP_TTL_SECONDS, STAFF_SESSION_HOURS, SURVIVOR_SESSION_HOURS
+from .config import ARGON2_MEMORY_KIB, ARGON2_TIME_COST, OTP_MAX_ATTEMPTS, OTP_TTL_SECONDS, STAFF_SESSION_HOURS, SURVIVOR_SESSION_HOURS
 from .db import DB, db_dep, now_iso
 
+# Passwords: argon2id (64 MiB, 3 passes by default; ARGON2_MEMORY_KIB / ARGON2_TIME_COST). Hashes from earlier versions (scrypt) still verify and are upgraded to
+# argon2id at the next successful sign-in.
+_ARGON = PasswordHasher(time_cost=ARGON2_TIME_COST, memory_cost=ARGON2_MEMORY_KIB, parallelism=1, type=Type.ID)
 _SCRYPT = dict(n=2**14, r=8, p=1, dklen=32)
 
 
 def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt, **_SCRYPT)
-    return f"scrypt${salt.hex()}${dk.hex()}"
+    return _ARGON.hash(password)
 
 
 def verify_password(password: str, stored: str | None) -> bool:
     if not stored:
         return False
+    if stored.startswith("$argon2"):
+        try:
+            return _ARGON.verify(stored, password)
+        except (VerifyMismatchError, VerificationError, InvalidHashError):
+            return False
     try:
         _algo, salt_hex, hash_hex = stored.split("$")
     except ValueError:
         return False
     dk = hashlib.scrypt(password.encode("utf-8"), salt=bytes.fromhex(salt_hex), **_SCRYPT)
     return hmac.compare_digest(dk.hex(), hash_hex)
+
+
+def needs_rehash(stored: str) -> bool:
+    return not stored.startswith("$argon2") or _ARGON.check_needs_rehash(stored)
+
+
+COMMON_PASSWORDS = {"password", "password123", "kavach@123", "admin@123", "welcome@123", "qwerty123", "12345678",
+                    "123456789", "1234567890", "iloveyou", "india@123", "police@123", "letmein123"}
+MIN_PASSWORD = 12
+
+
+def password_problem(password: str, username: str = "") -> str | None:
+    """Why a new password is not acceptable, or None. Length over complexity rules (NIST SP 800-63B)."""
+    if len(password) < MIN_PASSWORD:
+        return f"Use at least {MIN_PASSWORD} characters. A short sentence works well."
+    if len(password) > 128:
+        return "Use at most 128 characters."
+    low = password.lower()
+    if low in COMMON_PASSWORDS or (username and username.lower() in low) or len(set(password)) < 5:
+        return "This password is too easy to guess. Try a short sentence only you would think of."
+    return None
 
 
 # Used when a username does not exist, so a failed login takes the same time either way.
@@ -51,8 +80,8 @@ def new_challenge(db: DB, user_id: int, purpose: str) -> tuple[str, str]:
     code = f"{secrets.randbelow(10**6):06d}"
     expires = (_utcnow() + timedelta(seconds=OTP_TTL_SECONDS)).isoformat(timespec="seconds")
     db.execute(
-        "INSERT INTO challenges(id, user_id, code_hash, purpose, expires_at) VALUES (?,?,?,?,?)",
-        (challenge_id, user_id, _sha(f"{challenge_id}:{code}"), purpose, expires),
+        "INSERT INTO challenges(id, user_id, code_hash, purpose, expires_at, created_at) VALUES (?,?,?,?,?,?)",
+        (challenge_id, user_id, _sha(f"{challenge_id}:{code}"), purpose, expires, now_iso()),
     )
     return challenge_id, code
 
