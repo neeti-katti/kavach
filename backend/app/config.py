@@ -1,30 +1,70 @@
 """Central settings for the Kavach API. Paths resolve from this file, not the working directory.
-Deployment settings come from environment variables (see README, "Deploy")."""
+Deployment settings come from environment variables (see README, "Deploy", and docs/configuration.md).
+
+Timers, retention periods and thresholds all come from the environment. DEMO_MODE switches the defaults to the short
+demo windows; any variable set explicitly wins over both.
+"""
 import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(os.environ.get("KAVACH_DATA_DIR", BASE_DIR / "data"))
-KEYS_DIR = Path(os.environ.get("KAVACH_KEYS_DIR", BASE_DIR / "keys"))  # kept apart from the database; never committed
-DB_PATH = DATA_DIR / "kavach.db"
+
+
+def _flag(*names: str, default: str = "0") -> bool:
+    for name in names:
+        value = os.environ.get(name)
+        if value is not None:
+            return value.strip().lower() in ("1", "true", "yes", "on")
+    return default in ("1", "true")
+
+
+def _int(name: str, demo: int, real: int) -> int:
+    value = os.environ.get(name)
+    return int(value) if value not in (None, "") else (demo if DEMO_MODE else real)
+
+
+# Demo mode shows simulated OTP and two-factor codes on screen instead of sending them, offers the demo accounts,
+# and uses short timers. KAVACH_DEMO_MODE is the older name and still works.
+# Default: on for a local run with no database configured (as before), off as soon as DATABASE_URL is set.
+DEMO_MODE = _flag("DEMO_MODE", "KAVACH_DEMO_MODE", default="0" if os.environ.get("DATABASE_URL") else "1")
+
+# Storage. DATABASE_URL is what the API connects as (no table ownership; row-level security applies).
+# MIGRATION_DATABASE_URL owns the tables and runs migrations; it defaults to DATABASE_URL.
+_DEV_DB = "postgresql+psycopg://kavach_app:kavach_app_dev@localhost:5433/kavach"
+_DEV_OWNER_DB = "postgresql+psycopg://kavach_owner:kavach_owner_dev@localhost:5433/kavach"
+
+
+def _pg_url(url: str) -> str:
+    # Hosts hand out postgres:// or postgresql:// URLs; SQLAlchemy needs the driver named.
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+DATABASE_URL = _pg_url(os.environ.get("DATABASE_URL") or (_DEV_DB if DEMO_MODE else ""))
+MIGRATION_DATABASE_URL = _pg_url(os.environ.get("MIGRATION_DATABASE_URL") or (os.environ.get("DATABASE_URL") and DATABASE_URL)
+                                 or (_DEV_OWNER_DB if DEMO_MODE else ""))
+
+# Keys. In production they come only from the environment (base64 of 32 random bytes), never from disk: a persistent
+# database is unreadable without the same keys after every redeploy. In demo mode, missing keys are created as files.
+KEYS_DIR = Path(os.environ.get("KAVACH_KEYS_DIR", BASE_DIR / "keys"))  # demo fallback only; never committed
 
 # The built web app, served by the API in production (one server). Absent in development, where Vite serves it.
 FRONTEND_DIST = Path(os.environ.get("KAVACH_FRONTEND_DIST", BASE_DIR.parent / "frontend" / "dist"))
 
-# Demo mode shows simulated OTP and two-factor codes on screen instead of sending SMS.
-DEMO_MODE = os.environ.get("KAVACH_DEMO_MODE", "1") == "1"
-# Load the demo story on start-up when the database has no complaints (useful on hosts that reset storage).
-LOAD_DEMO_ON_START = os.environ.get("KAVACH_LOAD_DEMO", "0") == "1"
+# Load the demo story on start-up when the database has no complaints. Demo mode only.
+LOAD_DEMO_ON_START = DEMO_MODE and _flag("LOAD_DEMO", "KAVACH_LOAD_DEMO", default="0")
 DEMO_STAFF_PASSWORD = "kavach@123"  # synthetic demo accounts only
 DEMO_SURVIVOR_PHONE = "9000000001"  # synthetic number
 
-STAFF_SESSION_HOURS = 8
-SURVIVOR_SESSION_HOURS = 1
-OTP_TTL_SECONDS = 300
-OTP_MAX_ATTEMPTS = 5
+STAFF_SESSION_HOURS = _int("STAFF_SESSION_HOURS", 8, 8)
+SURVIVOR_SESSION_HOURS = _int("SURVIVOR_SESSION_HOURS", 1, 1)
+OTP_TTL_SECONDS = _int("OTP_TTL_SECONDS", 300, 300)
+OTP_MAX_ATTEMPTS = _int("OTP_MAX_ATTEMPTS", 5, 5)
 
-CASE_YEAR = 2026
+CASE_YEAR = _int("CASE_YEAR", 2026, 2026)
 
-# Demo timings (real deployment: 2 hours to accept, 30 minutes per reveal).
-ACCEPT_WINDOW_SECONDS = 120
-REVEAL_SECONDS = 60
+# Demo: 2 minutes to accept, 60 seconds per reveal. Real deployment: 2 hours to accept, 30 minutes per reveal.
+ACCEPT_WINDOW_SECONDS = _int("ACCEPT_WINDOW_SECONDS", 120, 7200)
+REVEAL_SECONDS = _int("REVEAL_SECONDS", 60, 1800)

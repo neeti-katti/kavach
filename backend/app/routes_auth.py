@@ -1,6 +1,5 @@
 """Sign-in: survivors use a phone OTP; staff use a password plus a second-factor code."""
 import re
-import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -9,7 +8,7 @@ from . import audit, camera, crypto
 from .auth import (DUMMY_HASH, consume_challenge, create_session, current_user, end_session, new_challenge,
                    public_user, verify_password)
 from .config import DEMO_MODE, DEMO_STAFF_PASSWORD, DEMO_SURVIVOR_PHONE
-from .db import db_dep, now_iso
+from .db import DB, db_dep, now_iso
 from .security import raise_alert
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -31,7 +30,7 @@ class Verify(BaseModel):
 
 
 @router.post("/staff/login")
-def staff_login(body: StaffLogin, request: Request, db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def staff_login(body: StaffLogin, request: Request, db: DB = Depends(db_dep, scope="function")):
     username = body.username.strip().lower()
     user = db.execute("SELECT * FROM users WHERE username = ? AND role != 'survivor'", (username,)).fetchone()
     ok = verify_password(body.password, user["password_hash"] if user else DUMMY_HASH)
@@ -52,7 +51,7 @@ def staff_login(body: StaffLogin, request: Request, db: sqlite3.Connection = Dep
 
 
 @router.post("/survivor/start")
-def survivor_start(body: SurvivorStart, db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def survivor_start(body: SurvivorStart, db: DB = Depends(db_dep, scope="function")):
     phone = re.sub(r"\D", "", body.phone)[-10:]
     if len(phone) != 10 or phone[0] not in "6789":
         raise HTTPException(400, "Enter a 10-digit mobile number.")
@@ -61,7 +60,7 @@ def survivor_start(body: SurvivorStart, db: sqlite3.Connection = Depends(db_dep,
     if not user:
         nonce, ct = crypto.encrypt_text(phone, f"user-phone:{phone_hash}")
         cur = db.execute(
-            "INSERT INTO users(role, display_name, phone_hash, phone_nonce, phone_enc, created_at) VALUES (?,?,?,?,?,?)",
+            "INSERT INTO users(role, display_name, phone_hash, phone_nonce, phone_enc, created_at) VALUES (?,?,?,?,?,?) RETURNING id",
             ("survivor", "Survivor", phone_hash, nonce, ct, now_iso()),
         )
         user = db.execute("SELECT * FROM users WHERE id = ?", (cur.lastrowid,)).fetchone()
@@ -73,7 +72,7 @@ def survivor_start(body: SurvivorStart, db: sqlite3.Connection = Depends(db_dep,
 
 
 @router.post("/verify")
-def verify(body: Verify, db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def verify(body: Verify, db: DB = Depends(db_dep, scope="function")):
     user_id = consume_challenge(db, body.challenge_id, body.code.strip())
     user = dict(db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone())
     if user["locked"]:
@@ -84,12 +83,12 @@ def verify(body: Verify, db: sqlite3.Connection = Depends(db_dep, scope="functio
 
 
 @router.get("/me")
-def me(user: dict = Depends(current_user), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def me(user: dict = Depends(current_user), db: DB = Depends(db_dep, scope="function")):
     return public_user(db, user)
 
 
 @router.post("/logout")
-def logout(request: Request, user: dict = Depends(current_user), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def logout(request: Request, user: dict = Depends(current_user), db: DB = Depends(db_dep, scope="function")):
     end_session(db, request)
     camera.forget(request)
     audit.log(db, "logout", actor=user)
@@ -97,7 +96,7 @@ def logout(request: Request, user: dict = Depends(current_user), db: sqlite3.Con
 
 
 @demo_router.get("/accounts")
-def demo_accounts(db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def demo_accounts(db: DB = Depends(db_dep, scope="function")):
     """Demo convenience only: lists the synthetic staff accounts for quick sign-in."""
     if not DEMO_MODE:
         raise HTTPException(404, "Not found")

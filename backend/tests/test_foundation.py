@@ -2,8 +2,8 @@
 role separation, encryption at rest and the audit chain."""
 import re
 
-from app.config import DB_PATH, DEMO_STAFF_PASSWORD
-from tests.helpers import CHILD_IDENTITY, DECOY_IDENTITY, HINDI_IDENTITY, SURVIVOR_PHONE
+from app.config import DEMO_STAFF_PASSWORD
+from tests.helpers import CHILD_IDENTITY, DECOY_IDENTITY, HINDI_IDENTITY, SURVIVOR_PHONE, sql
 
 
 def _sign_in(kv, username):
@@ -85,9 +85,11 @@ def test_officer_cannot_open_the_security_area(kv):
 
 
 def test_database_files_hold_no_plaintext_identity(story):
-    """A copied database is unreadable: no survivor names or numbers, no decoy identities, no demo password."""
-    blob = b"".join(p.read_bytes() for p in DB_PATH.parent.glob(DB_PATH.name + "*"))
-    assert blob, "database file not found"
+    """A copied database is unreadable: no survivor names or numbers, no decoy identities, no demo password.
+    Every row of every table, as text (what a dump would hold; ciphertext shows as hex)."""
+    tables = [r["tablename"] for r in sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")]
+    blob = "\n".join(r["t"] for table in tables for r in sql(f"SELECT t::text AS t FROM {table} t")).encode("utf-8")
+    assert b"KV-2026" in blob, "no case rows found"
     for value in CHILD_IDENTITY + HINDI_IDENTITY + DECOY_IDENTITY + [SURVIVOR_PHONE, DEMO_STAFF_PASSWORD]:
         raw = value.encode("utf-8")
         if value.isdigit():

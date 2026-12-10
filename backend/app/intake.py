@@ -4,9 +4,9 @@
 in every free-text field before the text is stored for police eyes. The originals go only into the vault.
 """
 import re
-import sqlite3
 
 from .config import CASE_YEAR
+from .db import DB, Row
 
 TOKENS = {
     "name": "[SURVIVOR_NAME]",
@@ -100,7 +100,7 @@ def detect_language(text: str) -> str:
     return "hi" if deva >= kann else "kn"
 
 
-def station_for_pincode(db: sqlite3.Connection, pincode: str) -> sqlite3.Row:
+def station_for_pincode(db: DB, pincode: str) -> Row:
     prefix = (pincode or "")[:3]
     for station in db.execute("SELECT * FROM stations ORDER BY id"):
         if prefix in station["pin_prefixes"].split(","):
@@ -109,8 +109,17 @@ def station_for_pincode(db: sqlite3.Connection, pincode: str) -> sqlite3.Row:
     return db.execute("SELECT * FROM stations ORDER BY id LIMIT 1").fetchone()
 
 
-def next_case_id(db: sqlite3.Connection, city_code: str) -> str:
+def next_case_id(db: DB, city_code: str) -> str:
+    """The next number for this city, from a counter row that is locked while it is taken: two complaints filed at the
+    same moment can never get the same number (see reserve_case_number for numbers taken by decoys)."""
     prefix = f"KV-{CASE_YEAR}-{city_code}-"
-    rows = db.execute("SELECT id FROM cases WHERE id LIKE ?", (prefix + "%",)).fetchall()
-    n = max((int(r["id"].rsplit("-", 1)[1]) for r in rows), default=0) + 1
+    n = db.execute("INSERT INTO case_counters(prefix, last) VALUES (?, 1) "
+                   "ON CONFLICT (prefix) DO UPDATE SET last = case_counters.last + 1 RETURNING last", (prefix,)).fetchone()["last"]
     return f"{prefix}{n:04d}"
+
+
+def reserve_case_number(db: DB, case_id: str) -> None:
+    """Make sure the counter never hands out a number already used (decoy cases are numbered by hand)."""
+    prefix, n = case_id.rsplit("-", 1)
+    db.execute("INSERT INTO case_counters(prefix, last) VALUES (?, ?) "
+               "ON CONFLICT (prefix) DO UPDATE SET last = GREATEST(case_counters.last, excluded.last)", (prefix + "-", int(n)))

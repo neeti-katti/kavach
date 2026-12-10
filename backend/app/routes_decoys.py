@@ -2,12 +2,11 @@
 Any request to one raises an alert, blocks the caller, and locks the account if the request carried a session.
 """
 import hashlib
-import sqlite3
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from .db import get_db
+from .db import DB, get_db
 from .security import block_client, lock_account, raise_alert
 
 DECOY_PATHS = [
@@ -27,7 +26,7 @@ DECOY_PATHS = [
 router = APIRouter(include_in_schema=False)
 
 
-def _session_user(db: sqlite3.Connection, request: Request) -> dict | None:
+def _session_user(db: DB, request: Request) -> dict | None:
     header = request.headers.get("authorization", "")
     if not header.lower().startswith("bearer "):
         return None

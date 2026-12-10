@@ -4,17 +4,18 @@ Rule: `detail` holds case IDs, field names and actions only, never personal data
 """
 import hashlib
 import json
-import sqlite3
 
-from .db import now_iso
+from .db import DB, now_iso
 
 
-def log(db: sqlite3.Connection, action: str, actor: dict | None = None, case_id: str | None = None,
+AUDIT_LOCK = 0x4B415641  # "KAVA": one writer at a time extends the chain
+
+
+def log(db: DB, action: str, actor: dict | None = None, case_id: str | None = None,
         detail: str | None = None) -> None:
-    # Take the write lock before reading the last hash, so two requests logging at the same moment queue up instead of
+    # Take the chain lock before reading the last hash, so two requests logging at the same moment queue up instead of
     # both chaining to the same predecessor (which the chain check would rightly flag as tampering).
-    if not db.in_transaction:
-        db.execute("BEGIN IMMEDIATE")
+    db.execute("SELECT pg_advisory_xact_lock(?)", (AUDIT_LOCK,))  # held until this transaction commits
     prev = db.execute("SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1").fetchone()
     prev_hash = prev["hash"] if prev else "GENESIS"
     ts = now_iso()
@@ -28,7 +29,7 @@ def log(db: sqlite3.Connection, action: str, actor: dict | None = None, case_id:
     )
 
 
-def verify_chain(db: sqlite3.Connection) -> tuple[bool, int | None]:
+def verify_chain(db: DB) -> tuple[bool, int | None]:
     """Returns (ok, first_bad_id)."""
     prev_hash = "GENESIS"
     for r in db.execute("SELECT * FROM audit_log ORDER BY id"):

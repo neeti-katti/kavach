@@ -7,24 +7,23 @@ Rule, in order:
   4. fewest open cases, then the one assigned longest ago
 An unaccepted case escalates to the supervisor after the accept window.
 """
-import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from . import audit
 from .config import ACCEPT_WINDOW_SECONDS
-from .db import now_iso
+from .db import DB, now_iso
 
 OPEN_STATUSES = ("assigned", "statement_scheduled", "investigating")
 
 
-def open_case_count(db: sqlite3.Connection, officer_id: int) -> int:
+def open_case_count(db: DB, officer_id: int) -> int:
     return db.execute(
         f"SELECT COUNT(*) FROM cases WHERE assigned_officer_id = ? AND is_canary = 0 AND status IN ({','.join('?' * len(OPEN_STATUSES))})",
         (officer_id, *OPEN_STATUSES),
     ).fetchone()[0]
 
 
-def choose_officer(db: sqlite3.Connection, station_id: str, is_child: bool) -> tuple[dict | None, str]:
+def choose_officer(db: DB, station_id: str, is_child: bool) -> tuple[dict | None, str]:
     officers = [dict(r) for r in db.execute(
         "SELECT * FROM users WHERE role = 'officer' AND station_id = ? AND on_duty = 1 AND locked = 0 AND is_honey = 0",
         (station_id,),
@@ -48,7 +47,7 @@ def choose_officer(db: sqlite3.Connection, station_id: str, is_child: bool) -> t
     return chosen, ", ".join(reasons).capitalize()
 
 
-def assign(db: sqlite3.Connection, case_id: str, officer: dict, reason: str, actor: dict | None = None) -> None:
+def assign(db: DB, case_id: str, officer: dict, reason: str, actor: dict | None = None) -> None:
     ts = now_iso()
     accept_by = (datetime.now(timezone.utc) + timedelta(seconds=ACCEPT_WINDOW_SECONDS)).isoformat(timespec="seconds")
     db.execute(
@@ -60,7 +59,7 @@ def assign(db: sqlite3.Connection, case_id: str, officer: dict, reason: str, act
     audit.log(db, "case_assigned", actor=actor, case_id=case_id, detail=f"officer={officer['badge']} reason={reason}")
 
 
-def allocate(db: sqlite3.Connection, case_id: str) -> dict | None:
+def allocate(db: DB, case_id: str) -> dict | None:
     case = db.execute("SELECT station_id, is_child FROM cases WHERE id = ?", (case_id,)).fetchone()
     officer, reason = choose_officer(db, case["station_id"], bool(case["is_child"]))
     if officer:
@@ -70,7 +69,7 @@ def allocate(db: sqlite3.Connection, case_id: str) -> dict | None:
     return officer
 
 
-def check_escalations(db: sqlite3.Connection) -> None:
+def check_escalations(db: DB) -> None:
     """Escalate assigned cases nobody accepted in time. Runs whenever police screens load."""
     now = now_iso()
     rows = db.execute(

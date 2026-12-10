@@ -7,7 +7,6 @@ own station. Anything else returns 404, and the attempt is written to the audit 
 import base64
 import json
 import secrets
-import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
@@ -18,7 +17,7 @@ from . import audit, vault
 from .allocation import OPEN_STATUSES, assign, check_escalations, open_case_count
 from .camera import camera_required
 from .config import REVEAL_SECONDS
-from .db import db_dep, now_iso
+from .db import DB, Row, db_dep, now_iso
 from .intake import tokenize
 from .security import note_wrong_case, trip_canary
 
@@ -54,21 +53,21 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _identity(db: sqlite3.Connection, case_id: str) -> dict:
+def _identity(db: DB, case_id: str) -> dict:
     return vault.get_fields(db, case_id, [k for k in ("name", "alias", "father_name", "mother_name", "guardian_name", "phone",
                                                       "email", "address", "pincode", "school_or_workplace")])
 
 
-def _clean(db: sqlite3.Connection, case_id: str, text: str) -> str:
+def _clean(db: DB, case_id: str, text: str) -> str:
     """Free text written by police is cleaned of the survivor's identity before it is stored."""
     return tokenize(text, _identity(db, case_id))
 
 
-def _expire_reveals(db: sqlite3.Connection) -> None:
+def _expire_reveals(db: DB) -> None:
     db.execute("UPDATE reveals SET status = 'expired' WHERE status = 'approved' AND expires_at < ?", (now_iso(),))
 
 
-def _load_case(db: sqlite3.Connection, case_id: str, user: dict, request: Request | None = None) -> sqlite3.Row:
+def _load_case(db: DB, case_id: str, user: dict, request: Request | None = None) -> Row:
     row = db.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()
     if row is not None and row["is_canary"]:
         # A decoy case: it is never listed or linked, so opening it means someone is browsing or enumerating.
@@ -88,14 +87,14 @@ def _load_case(db: sqlite3.Connection, case_id: str, user: dict, request: Reques
     return row
 
 
-def _officer(db: sqlite3.Connection, officer_id: int | None) -> dict | None:
+def _officer(db: DB, officer_id: int | None) -> dict | None:
     if not officer_id:
         return None
     o = db.execute("SELECT id, display_name, badge, gender, child_trained FROM users WHERE id = ?", (officer_id,)).fetchone()
     return dict(o) if o else None
 
 
-def _list_item(db: sqlite3.Connection, r: sqlite3.Row) -> dict:
+def _list_item(db: DB, r: Row) -> dict:
     return {
         "id": r["id"], "status": r["status"], "category": r["category"], "is_child": bool(r["is_child"]),
         "urgent": bool(r["urgent"]), "area": r["area"], "language": r["language"], "created_at": r["created_at"],
@@ -105,7 +104,7 @@ def _list_item(db: sqlite3.Connection, r: sqlite3.Row) -> dict:
     }
 
 
-def _reveal_out(db: sqlite3.Connection, r: sqlite3.Row) -> dict:
+def _reveal_out(db: DB, r: Row) -> dict:
     return {
         "id": r["id"], "case_id": r["case_id"], "field": r["field"], "label": REVEALABLE.get(r["field"], r["field"]),
         "task": r["task"], "task_label": TASKS.get(r["task"], r["task"]), "reason": r["reason"], "status": r["status"],
@@ -113,7 +112,7 @@ def _reveal_out(db: sqlite3.Connection, r: sqlite3.Row) -> dict:
     }
 
 
-def _require_active(row: sqlite3.Row) -> None:
+def _require_active(row: Row) -> None:
     if row["sealed"]:
         raise HTTPException(409, "This case is sealed. Ask your supervisor to reopen it.")
     if not row["accepted_at"]:
@@ -123,7 +122,7 @@ def _require_active(row: sqlite3.Row) -> None:
 # ---------- lists and summary ----------
 
 @router.get("/summary")
-def summary(user: dict = Depends(police), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def summary(user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
     check_escalations(db)
     _expire_reveals(db)
     marks = ",".join("?" * len(OPEN_STATUSES))
@@ -147,7 +146,7 @@ def summary(user: dict = Depends(police), db: sqlite3.Connection = Depends(db_de
 
 
 @router.get("/cases")
-def list_cases(q: str | None = None, user: dict = Depends(police), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def list_cases(q: str | None = None, user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
     check_escalations(db)
     if user["role"] == "officer":
         sql, args = "SELECT * FROM cases WHERE assigned_officer_id = ? AND is_canary = 0", [user["id"]]
@@ -161,7 +160,7 @@ def list_cases(q: str | None = None, user: dict = Depends(police), db: sqlite3.C
 
 
 @router.get("/officers")
-def station_officers(user: dict = Depends(supervisor_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def station_officers(user: dict = Depends(supervisor_only), db: DB = Depends(db_dep, scope="function")):
     rows = db.execute(
         "SELECT id, display_name, badge, gender, child_trained, on_duty, locked, last_assigned_at FROM users "
         "WHERE role = 'officer' AND station_id = ? AND is_honey = 0 ORDER BY display_name", (user["station_id"],)
@@ -173,7 +172,7 @@ def station_officers(user: dict = Depends(supervisor_only), db: sqlite3.Connecti
 # ---------- the case sheet ----------
 
 @router.get("/cases/{case_id}")
-def case_sheet(case_id: str, request: Request, user: dict = Depends(police), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def case_sheet(case_id: str, request: Request, user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
     check_escalations(db)
     _expire_reveals(db)
     row = _load_case(db, case_id, user, request)
@@ -221,7 +220,7 @@ class RevealRequest(BaseModel):
 
 
 @router.post("/cases/{case_id}/accept")
-def accept(case_id: str, user: dict = Depends(officer_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def accept(case_id: str, user: dict = Depends(officer_only), db: DB = Depends(db_dep, scope="function")):
     row = _load_case(db, case_id, user)
     if row["accepted_at"]:
         raise HTTPException(409, "You have already accepted this case.")
@@ -231,7 +230,7 @@ def accept(case_id: str, user: dict = Depends(officer_only), db: sqlite3.Connect
 
 
 @router.post("/cases/{case_id}/status")
-def move_status(case_id: str, body: StatusChange, user: dict = Depends(officer_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def move_status(case_id: str, body: StatusChange, user: dict = Depends(officer_only), db: DB = Depends(db_dep, scope="function")):
     row = _load_case(db, case_id, user)
     _require_active(row)
     if FORWARD.get(row["status"]) != body.status:
@@ -242,7 +241,7 @@ def move_status(case_id: str, body: StatusChange, user: dict = Depends(officer_o
 
 
 @router.post("/cases/{case_id}/call")
-def masked_call(case_id: str, user: dict = Depends(officer_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def masked_call(case_id: str, user: dict = Depends(officer_only), db: DB = Depends(db_dep, scope="function")):
     row = _load_case(db, case_id, user)
     _require_active(row)
     relay = f"+91 80 47{secrets.randbelow(100):02d} {secrets.randbelow(10000):04d}"
@@ -252,7 +251,7 @@ def masked_call(case_id: str, user: dict = Depends(officer_only), db: sqlite3.Co
 
 
 @router.post("/cases/{case_id}/reveals", status_code=201)
-def request_reveal(case_id: str, body: RevealRequest, user: dict = Depends(officer_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def request_reveal(case_id: str, body: RevealRequest, user: dict = Depends(officer_only), db: DB = Depends(db_dep, scope="function")):
     _expire_reveals(db)
     row = _load_case(db, case_id, user)
     _require_active(row)
@@ -268,7 +267,7 @@ def request_reveal(case_id: str, body: RevealRequest, user: dict = Depends(offic
     ts = now_iso()
     expires = (_now() + timedelta(seconds=REVEAL_SECONDS)).isoformat(timespec="seconds") if routine else None
     cur = db.execute(
-        "INSERT INTO reveals(case_id, officer_id, field, task, reason, status, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT INTO reveals(case_id, officer_id, field, task, reason, status, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?) RETURNING id",
         (case_id, user["id"], body.field, body.task, _clean(db, case_id, body.reason), "approved" if routine else "pending", ts, expires),
     )
     audit.log(db, "reveal_requested", actor=user, case_id=case_id, detail=f"field={body.field} task={body.task} auto_approved={int(routine)}")
@@ -276,7 +275,7 @@ def request_reveal(case_id: str, body: RevealRequest, user: dict = Depends(offic
 
 
 @router.get("/reveals/{reveal_id}/value")
-def reveal_value(reveal_id: int, user: dict = Depends(officer_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def reveal_value(reveal_id: int, user: dict = Depends(officer_only), db: DB = Depends(db_dep, scope="function")):
     _expire_reveals(db)
     r = db.execute("SELECT * FROM reveals WHERE id = ? AND officer_id = ?", (reveal_id, user["id"])).fetchone()
     if not r:
@@ -297,7 +296,7 @@ def reveal_value(reveal_id: int, user: dict = Depends(officer_only), db: sqlite3
 
 
 @router.post("/cases/{case_id}/submit-report")
-def submit_report(case_id: str, body: Report, user: dict = Depends(officer_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def submit_report(case_id: str, body: Report, user: dict = Depends(officer_only), db: DB = Depends(db_dep, scope="function")):
     row = _load_case(db, case_id, user)
     _require_active(row)
     if row["status"] != "investigating":
@@ -327,7 +326,7 @@ class Decision(BaseModel):
 
 
 @router.post("/cases/{case_id}/reassign")
-def reassign(case_id: str, body: Reassign, user: dict = Depends(supervisor_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def reassign(case_id: str, body: Reassign, user: dict = Depends(supervisor_only), db: DB = Depends(db_dep, scope="function")):
     row = _load_case(db, case_id, user)
     if row["sealed"]:
         raise HTTPException(409, "Reopen the case before reassigning it.")
@@ -341,7 +340,7 @@ def reassign(case_id: str, body: Reassign, user: dict = Depends(supervisor_only)
 
 
 @router.post("/cases/{case_id}/reopen")
-def reopen(case_id: str, body: Reopen, user: dict = Depends(supervisor_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def reopen(case_id: str, body: Reopen, user: dict = Depends(supervisor_only), db: DB = Depends(db_dep, scope="function")):
     row = _load_case(db, case_id, user)
     if not row["sealed"]:
         raise HTTPException(409, "This case is not sealed.")
@@ -351,7 +350,7 @@ def reopen(case_id: str, body: Reopen, user: dict = Depends(supervisor_only), db
 
 
 @router.get("/reveals")
-def list_reveals(user: dict = Depends(police), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def list_reveals(user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
     _expire_reveals(db)
     if user["role"] == "officer":
         rows = db.execute("SELECT * FROM reveals WHERE officer_id = ? ORDER BY id DESC LIMIT 100", (user["id"],))
@@ -362,7 +361,7 @@ def list_reveals(user: dict = Depends(police), db: sqlite3.Connection = Depends(
 
 
 @router.post("/reveals/{reveal_id}/decide")
-def decide(reveal_id: int, body: Decision, user: dict = Depends(supervisor_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def decide(reveal_id: int, body: Decision, user: dict = Depends(supervisor_only), db: DB = Depends(db_dep, scope="function")):
     r = db.execute("SELECT rv.*, c.station_id FROM reveals rv JOIN cases c ON c.id = rv.case_id WHERE rv.id = ?", (reveal_id,)).fetchone()
     if not r or r["station_id"] != user["station_id"]:
         raise HTTPException(404, "Not found")

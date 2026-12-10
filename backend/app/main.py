@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 
+from . import crypto
 from .config import FRONTEND_DIST, LOAD_DEMO_ON_START
 from .db import get_db, init_schema
 from .camera import router as camera_router
@@ -24,7 +25,8 @@ mimetypes.add_type("image/webp", ".webp")  # slim container images do not know .
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    init_schema()
+    crypto.check_keys()  # stop at once if a production key is missing
+    init_schema()  # migrations run on every start (as the table owner)
     seed_if_empty()
     ensure_honey()
     if LOAD_DEMO_ON_START:

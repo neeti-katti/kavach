@@ -8,7 +8,6 @@ The server refuses police data to any session that has not reported its camera o
 or blocking it, therefore hides everything, not just the page in front of the officer.
 """
 import hashlib
-import sqlite3
 import threading
 import time
 from typing import Literal
@@ -17,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .auth import _bearer, require_roles
-from .db import db_dep
+from .db import DB, db_dep
 from .security import raise_alert
 
 HEARTBEAT_TTL = 45          # seconds a "camera on" report stays valid; the browser sends one every 10 s
@@ -80,7 +79,7 @@ EVENT_TEXT = {
 
 
 @router.post("/event")
-def event(body: CameraEvent, request: Request, user: dict = Depends(staff), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def event(body: CameraEvent, request: Request, user: dict = Depends(staff), db: DB = Depends(db_dep, scope="function")):
     key = _session_key(request)
     if body.kind != "phone":
         with _lock:

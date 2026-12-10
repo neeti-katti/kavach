@@ -1,6 +1,7 @@
 """Small client for driving the Kavach API in tests, plus the synthetic values the suites look for."""
 import hashlib
 
+from app.config import MIGRATION_DATABASE_URL
 from app.db import get_db
 from app.demo import ADULT, CHILD, HINDI
 
@@ -23,8 +24,9 @@ def token_key(token: str) -> str:
 
 
 def sql(query: str, params: tuple = ()) -> list[dict]:
-    """Run SQL against the test database (for setting up states the API cannot reach, like an expired timer)."""
-    with get_db() as db:
+    """Run SQL against the test database as the table owner (for setting up states the API cannot reach, like an
+    expired timer, or for tampering with the audit log, which the app's own role cannot do)."""
+    with get_db(url=MIGRATION_DATABASE_URL) as db:
         return [dict(r) for r in db.execute(query, params).fetchall()]
 
 

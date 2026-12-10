@@ -7,3 +7,7 @@ __pycache__/
 
 frontend/node_modules/
 frontend/dist/
+
+# Environment files hold real keys and database passwords
+.env
+.env.*

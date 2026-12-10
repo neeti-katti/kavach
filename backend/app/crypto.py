@@ -1,8 +1,14 @@
 """Field-level encryption for the identity vault (AES-256-GCM) and keyed lookup hashes.
 
-Keys live in backend/keys/, separate from the database file, so a copied database alone is unreadable.
+Keys never live in the database or the repository. In production they come from the environment
+(KAVACH_VAULT_KEY, KAVACH_LOOKUP_KEY: base64 of 32 random bytes), so a copied database alone is unreadable and the
+same keys survive every redeploy. In demo mode only, a missing key is created as a file in KAVACH_KEYS_DIR.
 Each ciphertext is bound to its row through associated data, so it cannot be swapped onto another case.
+
+Generate a key:  python -c "import os, base64; print(base64.b64encode(os.urandom(32)).decode())"
 """
+import base64
+import binascii
 import hashlib
 import hmac
 import os
@@ -10,30 +16,51 @@ from functools import lru_cache
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from .config import KEYS_DIR
+from .config import DEMO_MODE, KEYS_DIR
 
 KEY_ID = "vault-k1"
+KEY_ENV = {"vault.key": "KAVACH_VAULT_KEY", "lookup.key": "KAVACH_LOOKUP_KEY"}
 
 
-def _load_or_create(name: str) -> bytes:
-    KEYS_DIR.mkdir(parents=True, exist_ok=True)
-    path = KEYS_DIR / name
-    if not path.exists():
-        path.write_bytes(os.urandom(32))
-    key = path.read_bytes()
+class MissingKey(RuntimeError):
+    pass
+
+
+def load_key(name: str) -> bytes:
+    env = KEY_ENV.get(name)
+    raw = os.environ.get(env) if env else None
+    if raw:
+        try:
+            key = base64.b64decode(raw, validate=True)
+        except binascii.Error as e:
+            raise MissingKey(f"{env} is not valid base64") from e
+    elif DEMO_MODE:
+        KEYS_DIR.mkdir(parents=True, exist_ok=True)
+        path = KEYS_DIR / name
+        if not path.exists():
+            path.write_bytes(os.urandom(32))
+        key = path.read_bytes()
+    else:
+        raise MissingKey(f"{env or name} is not set. Production keys must come from the environment (see docs/configuration.md).")
     if len(key) != 32:
-        raise RuntimeError(f"Key file {name} is corrupt (expected 32 bytes)")
+        raise MissingKey(f"Key {env or name} must be 32 bytes")
     return key
+
+
+def check_keys() -> None:
+    """Called at start-up so a missing key stops the server at once instead of failing on the first complaint."""
+    _aead()
+    _lookup_key()
 
 
 @lru_cache(maxsize=1)
 def _aead() -> AESGCM:
-    return AESGCM(_load_or_create("vault.key"))
+    return AESGCM(load_key("vault.key"))
 
 
 @lru_cache(maxsize=1)
 def _lookup_key() -> bytes:
-    return _load_or_create("lookup.key")
+    return load_key("lookup.key")
 
 
 def encrypt(plaintext: bytes, aad: str) -> tuple[bytes, bytes]:
@@ -42,7 +69,7 @@ def encrypt(plaintext: bytes, aad: str) -> tuple[bytes, bytes]:
 
 
 def decrypt(nonce: bytes, ciphertext: bytes, aad: str) -> bytes:
-    return _aead().decrypt(nonce, ciphertext, aad.encode("utf-8"))
+    return _aead().decrypt(bytes(nonce), bytes(ciphertext), aad.encode("utf-8"))
 
 
 def encrypt_text(text: str, aad: str) -> tuple[bytes, bytes]:

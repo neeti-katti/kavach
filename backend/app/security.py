@@ -4,7 +4,6 @@ Prevention (encryption, access checks, no bulk export) stops leaks. This layer c
 decoys that no honest workflow ever touches, so any touch is an alert.
 """
 import hashlib
-import sqlite3
 import threading
 import time
 from collections import defaultdict, deque
@@ -13,7 +12,7 @@ from datetime import datetime
 from fastapi import Request
 
 from . import audit
-from .db import now_iso
+from .db import DB, now_iso
 
 IDOR_LOCK_THRESHOLD = 3       # wrong-case attempts by one account within the window before it is locked
 IDOR_WINDOW_SECONDS = 600
@@ -35,7 +34,7 @@ def client_key(request: Request | None) -> tuple[str | None, str | None, str | N
     return f"{ip}|{hashlib.sha256(ua.encode()).hexdigest()[:12]}", ip, ua
 
 
-def raise_alert(db: sqlite3.Connection, kind: str, severity: str, detail: str, actor: dict | None = None,
+def raise_alert(db: DB, kind: str, severity: str, detail: str, actor: dict | None = None,
                 request: Request | None = None, target: str | None = None) -> None:
     _, ip, ua = client_key(request)
     db.execute(
@@ -45,24 +44,24 @@ def raise_alert(db: sqlite3.Connection, kind: str, severity: str, detail: str, a
     audit.log(db, "alert_raised", actor=actor, detail=f"kind={kind} severity={severity} target={target}")
 
 
-def lock_account(db: sqlite3.Connection, user_id: int, reason: str) -> None:
+def lock_account(db: DB, user_id: int, reason: str) -> None:
     db.execute("UPDATE users SET locked = 1, locked_reason = ? WHERE id = ?", (reason, user_id))
     db.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))  # every open session ends at once
     audit.log(db, "account_locked", detail=f"user={user_id} reason={reason}")
 
 
-def block_client(db: sqlite3.Connection, request: Request, reason: str) -> None:
+def block_client(db: DB, request: Request, reason: str) -> None:
     key, ip, ua = client_key(request)
-    db.execute("INSERT OR IGNORE INTO blocked_clients(key, ip, ua, reason, created_at) VALUES (?,?,?,?,?)", (key, ip, ua, reason, now_iso()))
+    db.execute("INSERT INTO blocked_clients(key, ip, ua, reason, created_at) VALUES (?,?,?,?,?) ON CONFLICT (key) DO NOTHING", (key, ip, ua, reason, now_iso()))
     audit.log(db, "client_blocked", detail=f"ip={ip} reason={reason}")
 
 
-def is_blocked(db: sqlite3.Connection, request: Request) -> bool:
+def is_blocked(db: DB, request: Request) -> bool:
     key, _, _ = client_key(request)
     return db.execute("SELECT 1 FROM blocked_clients WHERE key = ?", (key,)).fetchone() is not None
 
 
-def trip_canary(db: sqlite3.Connection, user: dict | None, request: Request | None, case_id: str) -> None:
+def trip_canary(db: DB, user: dict | None, request: Request | None, case_id: str) -> None:
     """Someone opened a decoy case. No honest workflow lists or links these, so this is browsing or enumeration."""
     who = f"{user['role']} {user.get('badge') or user['id']}" if user else "unknown"
     raise_alert(db, "canary", "critical", f"Decoy case opened by {who}", actor=user, request=request, target=case_id)
@@ -70,7 +69,7 @@ def trip_canary(db: sqlite3.Connection, user: dict | None, request: Request | No
         lock_account(db, user["id"], f"Opened decoy case {case_id}")
 
 
-def note_wrong_case(db: sqlite3.Connection, user: dict, request: Request | None, case_id: str) -> None:
+def note_wrong_case(db: DB, user: dict, request: Request | None, case_id: str) -> None:
     """A real case that is not this user's. One may be a typo; repeated attempts look like enumeration."""
     raise_alert(db, "idor", "medium", f"Tried to open a case that is not theirs ({user['role']})", actor=user, request=request, target=case_id)
     since = time.time() - IDOR_WINDOW_SECONDS

@@ -1,250 +1,154 @@
-"""SQLite storage. Identity data never sits in these tables in plain text: it lives in vault_* as AES-GCM ciphertext."""
-import sqlite3
+"""PostgreSQL storage through SQLAlchemy 2. Identity data never sits in these tables in plain text: it lives in vault_*
+as AES-GCM ciphertext. The schema is owned by Alembic (backend/alembic); see models.py for the table definitions.
+
+The app talks to the database through `DB`, a thin wrapper that keeps the query style the code has always used
+(`db.execute("... WHERE id = ?", (x,)).fetchone()`, rows readable by column name or position) on top of a SQLAlchemy
+connection. Each request gets one connection and one transaction, committed before the response is sent.
+
+Every transaction also tells Postgres who is asking (`set_actor`), and row-level security policies use that to decide
+which rows exist for this request (see the 0002 migration). The app's own access checks still run first.
+"""
+import re
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from functools import lru_cache
 
-from .config import DATA_DIR, DB_PATH
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Connection, Engine
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS stations (
-  id            TEXT PRIMARY KEY,
-  name          TEXT NOT NULL,
-  city          TEXT NOT NULL,
-  city_code     TEXT NOT NULL,
-  pin_prefixes  TEXT NOT NULL            -- comma-separated 3-digit pin code prefixes
-);
-
-CREATE TABLE IF NOT EXISTS users (
-  id                INTEGER PRIMARY KEY AUTOINCREMENT,
-  role              TEXT NOT NULL CHECK (role IN ('survivor','helper','officer','supervisor','security')),
-  username          TEXT UNIQUE,
-  password_hash     TEXT,
-  display_name      TEXT NOT NULL,
-  badge             TEXT,
-  gender            TEXT CHECK (gender IN ('F','M','X') OR gender IS NULL),
-  station_id        TEXT REFERENCES stations(id),
-  child_trained     INTEGER NOT NULL DEFAULT 0,
-  on_duty           INTEGER NOT NULL DEFAULT 1,
-  is_honey          INTEGER NOT NULL DEFAULT 0,
-  locked            INTEGER NOT NULL DEFAULT 0,
-  locked_reason     TEXT,
-  phone_hash        TEXT UNIQUE,          -- keyed hash, for lookup only
-  phone_nonce       BLOB,
-  phone_enc         BLOB,                 -- AES-GCM ciphertext
-  last_assigned_at  TEXT,
-  created_at        TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS sessions (
-  token_hash  TEXT PRIMARY KEY,           -- only the hash of the bearer token is stored
-  user_id     INTEGER NOT NULL REFERENCES users(id),
-  created_at  TEXT NOT NULL,
-  expires_at  TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS challenges (
-  id          TEXT PRIMARY KEY,
-  user_id     INTEGER NOT NULL REFERENCES users(id),
-  code_hash   TEXT NOT NULL,
-  purpose     TEXT NOT NULL CHECK (purpose IN ('survivor_otp','staff_2fa')),
-  attempts    INTEGER NOT NULL DEFAULT 0,
-  used        INTEGER NOT NULL DEFAULT 0,
-  expires_at  TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS cases (
-  id                   TEXT PRIMARY KEY,  -- e.g. KV-2026-BLR-0007
-  survivor_user_id     INTEGER REFERENCES users(id),
-  filed_by_user_id     INTEGER REFERENCES users(id),
-  status               TEXT NOT NULL CHECK (status IN ('submitted','assigned','statement_scheduled','investigating','report_filed')),
-  category             TEXT NOT NULL CHECK (category IN ('sexual_offence','child_victim','other')),
-  is_child             INTEGER NOT NULL DEFAULT 0,
-  urgent               INTEGER NOT NULL DEFAULT 0,
-  language             TEXT,
-  station_id           TEXT REFERENCES stations(id),
-  area                 TEXT,              -- area only, never the full address
-  incident_date        TEXT,
-  assigned_officer_id  INTEGER REFERENCES users(id),
-  assigned_at          TEXT,
-  accepted_at          TEXT,
-  narrative_tokenized  TEXT,              -- identity replaced by tokens like [SURVIVOR_NAME]
-  case_sheet_json      TEXT,
-  risk_score           INTEGER,
-  sealed               INTEGER NOT NULL DEFAULT 0,
-  is_canary            INTEGER NOT NULL DEFAULT 0,
-  created_at           TEXT NOT NULL,
-  updated_at           TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS vault_fields (
-  case_id     TEXT NOT NULL REFERENCES cases(id),
-  field       TEXT NOT NULL,
-  nonce       BLOB NOT NULL,
-  ciphertext  BLOB NOT NULL,
-  key_id      TEXT NOT NULL,
-  PRIMARY KEY (case_id, field)
-);
-
-CREATE TABLE IF NOT EXISTS vault_files (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  case_id     TEXT NOT NULL REFERENCES cases(id),
-  kind        TEXT NOT NULL,              -- e.g. original_scan
-  mime        TEXT NOT NULL,
-  nonce       BLOB NOT NULL,
-  ciphertext  BLOB NOT NULL,
-  key_id      TEXT NOT NULL,
-  created_at  TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS reveals (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  case_id      TEXT NOT NULL REFERENCES cases(id),
-  officer_id   INTEGER NOT NULL REFERENCES users(id),
-  field        TEXT NOT NULL,
-  task         TEXT NOT NULL,
-  reason       TEXT NOT NULL,
-  status       TEXT NOT NULL CHECK (status IN ('pending','approved','denied','expired')),
-  decided_by   INTEGER REFERENCES users(id),
-  created_at   TEXT NOT NULL,
-  expires_at   TEXT
-);
-
-CREATE TABLE IF NOT EXISTS calls (
-  id            INTEGER PRIMARY KEY AUTOINCREMENT,
-  case_id       TEXT NOT NULL REFERENCES cases(id),
-  officer_id    INTEGER NOT NULL REFERENCES users(id),
-  relay_number  TEXT NOT NULL,
-  created_at    TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS public_copies (
-  id           INTEGER PRIMARY KEY AUTOINCREMENT,
-  case_id      TEXT NOT NULL REFERENCES cases(id),
-  profile      TEXT NOT NULL CHECK (profile IN ('public','court','internal')),
-  risk_score   INTEGER NOT NULL,
-  status       TEXT NOT NULL CHECK (status IN ('released','needs_review','blocked')),
-  body         TEXT NOT NULL,             -- built only from redacted text
-  approved_by  INTEGER REFERENCES users(id),
-  created_by   INTEGER NOT NULL REFERENCES users(id),
-  created_at   TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS audit_log (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  ts          TEXT NOT NULL,
-  actor_id    INTEGER,
-  actor_role  TEXT,
-  action      TEXT NOT NULL,
-  case_id     TEXT,
-  detail      TEXT,                       -- never personal data
-  prev_hash   TEXT NOT NULL,
-  hash        TEXT NOT NULL               -- hash chain makes edits detectable
-);
-
-CREATE TABLE IF NOT EXISTS alerts (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  ts          TEXT NOT NULL,
-  kind        TEXT NOT NULL CHECK (kind IN ('canary','decoy','honey_login','idor','rate_limit','camera')),
-  severity    TEXT NOT NULL CHECK (severity IN ('low','medium','high','critical')),
-  actor_id    INTEGER,
-  ip          TEXT,
-  detail      TEXT,
-  resolved    INTEGER NOT NULL DEFAULT 0
-);
-
-CREATE TABLE IF NOT EXISTS blocked_clients (
-  key         TEXT PRIMARY KEY,           -- address, or address + browser signature on a single demo machine
-  ip          TEXT,
-  ua          TEXT,
-  reason      TEXT NOT NULL,
-  created_at  TEXT NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_cases_officer ON cases(assigned_officer_id);
-CREATE INDEX IF NOT EXISTS idx_cases_survivor ON cases(survivor_user_id);
-CREATE INDEX IF NOT EXISTS idx_audit_case ON audit_log(case_id);
-"""
+from .config import DATABASE_URL
 
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def connect() -> sqlite3.Connection:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    # check_same_thread=False: FastAPI may run a request's dependency and handler on different worker threads.
-    conn = sqlite3.connect(DB_PATH, timeout=10, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA journal_mode = WAL")
-    return conn
+@lru_cache(maxsize=4)
+def engine(url: str | None = None) -> Engine:
+    url = url or DATABASE_URL
+    if not url:
+        raise RuntimeError("DATABASE_URL is not set. See docs/configuration.md.")
+    return create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=10, future=True)
+
+
+_QMARK = re.compile(r"\?")
+
+
+@lru_cache(maxsize=2048)
+def _named(sql: str) -> tuple[str, int]:
+    """'a = ? AND b = ?' -> 'a = :p0 AND b = :p1' (no query in Kavach puts a literal ? inside a string)."""
+    count = 0
+
+    def sub(_m):
+        nonlocal count
+        count += 1
+        return f":p{count - 1}"
+    return _QMARK.sub(sub, sql), count
+
+
+class Row(dict):
+    """A result row: row["column"], row[0] and dict(row) all work, like sqlite3.Row did."""
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return list(self.values())[key]
+        return super().__getitem__(key)
+
+
+def _clean(value):
+    return bytes(value) if isinstance(value, memoryview) else value
+
+
+class Result:
+    def __init__(self, result):
+        # Read every row at once, so a later query on the same connection never disturbs this result.
+        self.rowcount = result.rowcount
+        self._rows = [Row((k, _clean(v)) for k, v in m.items()) for m in result.mappings()] if result.returns_rows else []
+
+    def _all(self) -> list[Row]:
+        return self._rows
+
+    @property
+    def lastrowid(self):
+        """The new row's id, for an INSERT ... RETURNING id."""
+        row = self.fetchone()
+        return row["id"] if row else None
+
+    def fetchone(self) -> Row | None:
+        rows = self._all()
+        return rows[0] if rows else None
+
+    def fetchall(self) -> list[Row]:
+        return self._all()
+
+    def __iter__(self):
+        return iter(self._all())
+
+
+class DB:
+    """One connection, one transaction at a time."""
+
+    def __init__(self, conn: Connection):
+        self.conn = conn
+        self.actor: dict = {"role": "system"}
+
+    def execute(self, sql: str, params: tuple | list | dict = ()) -> Result:
+        if isinstance(params, dict):
+            return Result(self.conn.execute(text(sql), params))
+        named, count = _named(sql)
+        if count != len(params):
+            raise ValueError(f"query expects {count} parameters, got {len(params)}")
+        return Result(self.conn.execute(text(named), {f"p{i}": v for i, v in enumerate(params)}))
+
+    @property
+    def in_transaction(self) -> bool:
+        return self.conn.in_transaction()
+
+    def set_actor(self, role: str, user_id: int | None = None, station_id: str | None = None) -> None:
+        """Tell Postgres who this transaction acts for; row-level security reads these settings."""
+        self.actor = {"role": role, "user_id": user_id, "station_id": station_id}
+        self._apply_actor()
+
+    def _apply_actor(self) -> None:
+        a = self.actor
+        self.conn.execute(text("SELECT set_config('kavach.role', :r, true), set_config('kavach.user_id', :u, true), "
+                               "set_config('kavach.station_id', :s, true)"),
+                          {"r": a["role"], "u": str(a.get("user_id") or ""), "s": a.get("station_id") or ""})
+
+    def commit(self) -> None:
+        if self.conn.in_transaction():
+            self.conn.commit()
+        self._apply_actor()  # a new transaction starts; it acts for the same person
+
+    def rollback(self) -> None:
+        if self.conn.in_transaction():
+            self.conn.rollback()
 
 
 @contextmanager
-def get_db():
-    conn = connect()
-    try:
-        yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
+def get_db(role: str = "system", url: str | None = None):
+    """A connection with one transaction, committed on success. `role` is who the work is done for before a user is
+    known: "system" for background jobs and start-up, "auth" while a request is still finding out who is calling."""
+    with engine(url).connect() as conn:
+        db = DB(conn)
+        db.set_actor(role)
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
 
 
 def db_dep():
     """FastAPI dependency: one connection per request, committed on success.
     Always used as Depends(db_dep, scope="function"), so the commit happens before the response is sent. Otherwise a
     fast client could act on a response (e.g. verify a sign-in code) before the data behind it is saved."""
-    with get_db() as conn:
-        yield conn
-
-
-# Columns added after Phase 1. Applied on start-up so existing databases keep working.
-MIGRATIONS = [
-    ("cases", "allocation_reason", "TEXT"),
-    ("cases", "accept_by", "TEXT"),
-    ("cases", "escalated", "INTEGER NOT NULL DEFAULT 0"),
-    ("cases", "sealed_at", "TEXT"),
-    ("cases", "report_summary", "TEXT"),
-    ("alerts", "target", "TEXT"),
-    ("alerts", "ua", "TEXT"),
-]
+    with get_db("auth") as db:
+        yield db
 
 
 def init_schema() -> None:
-    with get_db() as conn:
-        conn.executescript(SCHEMA)
-        for table, column, kind in MIGRATIONS:
-            existing = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
-            if column not in existing:
-                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
-        _allow_camera_alerts(conn)
-
-
-def _allow_camera_alerts(conn: sqlite3.Connection) -> None:
-    """SQLite cannot change a CHECK constraint in place, so older databases get the alerts table rebuilt once."""
-    sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'alerts'").fetchone()[0]
-    if "'camera'" in sql:
-        return
-    conn.executescript("""
-        BEGIN;
-        CREATE TABLE alerts_new (
-          id          INTEGER PRIMARY KEY AUTOINCREMENT,
-          ts          TEXT NOT NULL,
-          kind        TEXT NOT NULL CHECK (kind IN ('canary','decoy','honey_login','idor','rate_limit','camera')),
-          severity    TEXT NOT NULL CHECK (severity IN ('low','medium','high','critical')),
-          actor_id    INTEGER,
-          ip          TEXT,
-          detail      TEXT,
-          resolved    INTEGER NOT NULL DEFAULT 0,
-          target      TEXT,
-          ua          TEXT
-        );
-        INSERT INTO alerts_new(id, ts, kind, severity, actor_id, ip, detail, resolved, target, ua)
-          SELECT id, ts, kind, severity, actor_id, ip, detail, resolved, target, ua FROM alerts;
-        DROP TABLE alerts;
-        ALTER TABLE alerts_new RENAME TO alerts;
-        COMMIT;
-    """)
+    """Bring the schema up to date (Alembic, as the table owner). Called on start-up and by the tests."""
+    from .migrate import upgrade
+    upgrade()

@@ -2,14 +2,13 @@
 import hashlib
 import hmac
 import secrets
-import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, Request
 
 from . import crypto
 from .config import OTP_MAX_ATTEMPTS, OTP_TTL_SECONDS, STAFF_SESSION_HOURS, SURVIVOR_SESSION_HOURS
-from .db import db_dep, now_iso
+from .db import DB, db_dep, now_iso
 
 _SCRYPT = dict(n=2**14, r=8, p=1, dklen=32)
 
@@ -47,7 +46,7 @@ def _expired(iso: str) -> bool:
     return datetime.fromisoformat(iso) <= _utcnow()
 
 
-def new_challenge(db: sqlite3.Connection, user_id: int, purpose: str) -> tuple[str, str]:
+def new_challenge(db: DB, user_id: int, purpose: str) -> tuple[str, str]:
     challenge_id = secrets.token_urlsafe(16)
     code = f"{secrets.randbelow(10**6):06d}"
     expires = (_utcnow() + timedelta(seconds=OTP_TTL_SECONDS)).isoformat(timespec="seconds")
@@ -58,7 +57,7 @@ def new_challenge(db: sqlite3.Connection, user_id: int, purpose: str) -> tuple[s
     return challenge_id, code
 
 
-def consume_challenge(db: sqlite3.Connection, challenge_id: str, code: str) -> int:
+def consume_challenge(db: DB, challenge_id: str, code: str) -> int:
     row = db.execute("SELECT * FROM challenges WHERE id = ?", (challenge_id,)).fetchone()
     if not row or row["used"] or _expired(row["expires_at"]):
         raise HTTPException(400, "This code has expired or was already used. Request a new one.")
@@ -73,7 +72,7 @@ def consume_challenge(db: sqlite3.Connection, challenge_id: str, code: str) -> i
     return row["user_id"]
 
 
-def create_session(db: sqlite3.Connection, user: dict) -> tuple[str, str]:
+def create_session(db: DB, user: dict) -> tuple[str, str]:
     token = secrets.token_urlsafe(32)
     hours = SURVIVOR_SESSION_HOURS if user["role"] == "survivor" else STAFF_SESSION_HOURS
     expires = (_utcnow() + timedelta(hours=hours)).isoformat(timespec="seconds")
@@ -91,13 +90,13 @@ def _bearer(request: Request) -> str | None:
     return None
 
 
-def end_session(db: sqlite3.Connection, request: Request) -> None:
+def end_session(db: DB, request: Request) -> None:
     token = _bearer(request)
     if token:
         db.execute("DELETE FROM sessions WHERE token_hash = ?", (_sha(token),))
 
 
-def current_user(request: Request, db: sqlite3.Connection = Depends(db_dep, scope="function")) -> dict:
+def current_user(request: Request, db: DB = Depends(db_dep, scope="function")) -> dict:
     token = _bearer(request)
     if not token:
         raise HTTPException(401, "Please sign in.")
@@ -123,7 +122,7 @@ def require_roles(*roles: str):
     return checker
 
 
-def public_user(db: sqlite3.Connection, user: dict) -> dict:
+def public_user(db: DB, user: dict) -> dict:
     """What the client may see about the signed-in user. No password hash, no raw phone."""
     station = None
     if user.get("station_id"):

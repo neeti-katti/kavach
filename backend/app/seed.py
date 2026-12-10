@@ -1,13 +1,14 @@
 """Synthetic seed data. Every name, number and place here is invented for the demo.
 
-Run `python -m app.seed --reset` from backend/ to wipe and re-seed the database (keys are kept).
+Run `python -m app.seed --reset` from backend/ to wipe and re-seed the database (keys are kept). Demo mode only.
 """
 import sys
 
 from . import audit, crypto, vault
 from .auth import hash_password
-from .config import CASE_YEAR, DB_PATH, DEMO_STAFF_PASSWORD, DEMO_SURVIVOR_PHONE
+from .config import CASE_YEAR, DEMO_STAFF_PASSWORD, DEMO_SURVIVOR_PHONE
 from .db import get_db, init_schema, now_iso
+from .intake import reserve_case_number
 
 STATIONS = [
     # id, name, city, city_code, pin code prefixes
@@ -56,7 +57,8 @@ CANARIES = [
 
 def seed(db) -> None:
     ts = now_iso()
-    db.executemany("INSERT INTO stations(id, name, city, city_code, pin_prefixes) VALUES (?,?,?,?,?)", STATIONS)
+    for station in STATIONS:
+        db.execute("INSERT INTO stations(id, name, city, city_code, pin_prefixes) VALUES (?,?,?,?,?)", station)
 
     pw = hash_password(DEMO_STAFF_PASSWORD)
     for username, name, role, badge, gender, station, child in STAFF:
@@ -82,6 +84,7 @@ def seed(db) -> None:
              "[SURVIVOR_NAME] reported an assault near [PLACE] on [DATE].", ts, ts),
         )
         vault.put_fields(db, c["id"], c["fields"])
+        reserve_case_number(db, c["id"])
 
     audit.log(db, "system_seeded", detail=f"stations={len(STATIONS)} staff={len(STAFF)} canaries={len(CANARIES)}")
 
@@ -104,15 +107,17 @@ def ensure_honey() -> None:
 
 
 TABLES = ["public_copies", "calls", "reveals", "vault_files", "vault_fields", "alerts", "audit_log", "challenges", "sessions",
-          "cases", "blocked_clients", "users", "stations"]
+          "cases", "case_counters", "blocked_clients", "users", "stations"]
 
 
 def reset_in_place() -> None:
-    """Start over without stopping the server (on Windows a running server keeps the database file open)."""
-    with get_db() as db:
-        for table in TABLES:
-            db.execute(f"DROP TABLE IF EXISTS {table}")
-    init_schema()
+    """Start over with the demo data, keeping the schema and the keys. Demo mode only: it empties every table.
+    Runs as the table owner (TRUNCATE is not granted to the app's role)."""
+    from .config import DEMO_MODE, MIGRATION_DATABASE_URL
+    if not DEMO_MODE:
+        raise RuntimeError("Resetting the database is only allowed in demo mode.")
+    with get_db(url=MIGRATION_DATABASE_URL) as db:
+        db.execute(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE")
     seed_if_empty()
     ensure_honey()
 
@@ -126,11 +131,8 @@ def seed_if_empty() -> bool:
 
 
 if __name__ == "__main__":
-    if "--reset" in sys.argv:
-        for suffix in ("", "-wal", "-shm"):
-            p = DB_PATH.with_name(DB_PATH.name + suffix)
-            if p.exists():
-                p.unlink()
     init_schema()
+    if "--reset" in sys.argv:
+        reset_in_place()
     print("Seeded." if seed_if_empty() else "Database already has data; use --reset to start over.")
     ensure_honey()

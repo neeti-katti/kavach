@@ -6,11 +6,10 @@ All people, numbers and places are invented.
 """
 import json
 import os
-import sqlite3
 import sys
 import urllib.request
 
-from .config import DB_PATH
+from .db import get_db
 from .seed import reset_in_place
 
 API = os.environ.get("KAVACH_API_BASE", f"http://127.0.0.1:{os.environ.get('PORT', '8000')}/api")
@@ -71,11 +70,8 @@ def load_when_ready(timeout: float = 60) -> None:
                 break
         except OSError:
             time.sleep(0.5)
-    db = sqlite3.connect(DB_PATH)
-    try:
+    with get_db() as db:
         has_cases = db.execute("SELECT COUNT(*) FROM cases WHERE is_canary = 0").fetchone()[0] > 0
-    finally:
-        db.close()
     if not has_cases:
         main()
 
@@ -102,10 +98,8 @@ def main():
     call(f"/police/cases/{c['id']}/submit-report", {"summary": "Statement recorded with her father present. CCTV from the market lane identified the accused, who was arrested on 13 October."}, neha)
     call(f"/police/cases/{c['id']}/copies", {"profile": "public"}, neha)
 
-    db = sqlite3.connect(DB_PATH)  # case B: nobody accepted it in time, so it shows as escalated
-    db.execute("UPDATE cases SET accept_by = '2026-01-01T00:00:00+00:00' WHERE id = ?", (b["id"],))
-    db.commit()
-    db.close()
+    with get_db() as db:  # case B: nobody accepted it in time, so it shows as escalated
+        db.execute("UPDATE cases SET accept_by = '2026-01-01T00:00:00+00:00' WHERE id = ?", (b["id"],))
 
     print("Kavach demo data loaded.")
     print(f"  {a['id']}  child, urgent, Bengaluru  -> {a['officer']['display_name']} (accepted, statement scheduled)")

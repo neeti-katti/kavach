@@ -1,4 +1,8 @@
-"""Test set-up. Every run uses its own throwaway data and keys folders, never backend/data or backend/keys.
+"""Test set-up. Every run uses a throwaway keys folder and the kavach_test database (emptied at the start of the run
+and before every test), never the development database or backend/keys.
+
+Needs the local Postgres: `docker compose up -d db` (from the repository root). Point KAVACH_TEST_DATABASE_URL and
+KAVACH_TEST_OWNER_URL elsewhere to use another server; the database named there is wiped.
 
 The environment is set before the app is imported, because app.config reads it at import time.
 """
@@ -8,8 +12,13 @@ import tempfile
 from pathlib import Path
 
 _TMP = Path(tempfile.mkdtemp(prefix="kavach-tests-"))
+_APP_URL = os.environ.get("KAVACH_TEST_DATABASE_URL", "postgresql+psycopg://kavach_app:kavach_app_dev@localhost:5433/kavach_test")
+_OWNER_URL = os.environ.get("KAVACH_TEST_OWNER_URL", "postgresql+psycopg://kavach_owner:kavach_owner_dev@localhost:5433/kavach_test")
+for _key in ("KAVACH_VAULT_KEY", "KAVACH_LOOKUP_KEY"):
+    os.environ.pop(_key, None)
 os.environ.update({
-    "KAVACH_DATA_DIR": str(_TMP / "data"),
+    "DATABASE_URL": _APP_URL,
+    "MIGRATION_DATABASE_URL": _OWNER_URL,
     "KAVACH_KEYS_DIR": str(_TMP / "keys"),
     "KAVACH_DEMO_MODE": "1",
     "KAVACH_LOAD_DEMO": "0",
@@ -25,8 +34,19 @@ from app.seed import reset_in_place  # noqa: E402
 from tests.helpers import Kavach  # noqa: E402
 
 
+def _empty_database() -> None:
+    """Drop everything, so each run also proves the migrations build the schema from nothing."""
+    from sqlalchemy import create_engine
+    engine = create_engine(_OWNER_URL)
+    with engine.begin() as conn:
+        conn.exec_driver_sql("DROP SCHEMA public CASCADE")
+        conn.exec_driver_sql("CREATE SCHEMA public")
+    engine.dispose()
+
+
 @pytest.fixture(scope="session")
 def client():
+    _empty_database()
     with TestClient(app) as c:
         yield c
     shutil.rmtree(_TMP, ignore_errors=True)

@@ -7,7 +7,6 @@ import base64
 import binascii
 import json
 import re
-import sqlite3
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -17,7 +16,7 @@ from . import audit, crypto, vault
 from .allocation import allocate
 from .auth import require_roles
 from .security import trip_canary
-from .db import db_dep, now_iso
+from .db import DB, Row, db_dep, now_iso
 from .extract import extract
 from .intake import detect_language, next_case_id, station_for_pincode, tokenize
 
@@ -88,7 +87,7 @@ def _decode_scan(data_url: str) -> tuple[str, bytes]:
     return m.group(1), data
 
 
-def _public_case(db: sqlite3.Connection, row: sqlite3.Row) -> dict:
+def _public_case(db: DB, row: Row) -> dict:
     station = db.execute("SELECT name FROM stations WHERE id = ?", (row["station_id"],)).fetchone()
     officer = None
     if row["assigned_officer_id"]:
@@ -132,7 +131,7 @@ def preview(body: Preview, user: dict = Depends(survivor_only)):
 
 
 @router.post("/complaints", status_code=201)
-def file_complaint(body: Complaint, user: dict = Depends(survivor_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def file_complaint(body: Complaint, user: dict = Depends(survivor_only), db: DB = Depends(db_dep, scope="function")):
     identity = _identity_dict(body.identity)
     if len(identity["phone"]) != 10:
         raise HTTPException(400, "Enter a 10-digit mobile number.")
@@ -190,7 +189,7 @@ def file_complaint(body: Complaint, user: dict = Depends(survivor_only), db: sql
 
 
 @router.get("/complaints")
-def my_complaints(user: dict = Depends(survivor_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def my_complaints(user: dict = Depends(survivor_only), db: DB = Depends(db_dep, scope="function")):
     rows = db.execute(
         "SELECT * FROM cases WHERE survivor_user_id = ? AND is_canary = 0 ORDER BY created_at DESC, id DESC", (user["id"],)
     ).fetchall()
@@ -198,7 +197,7 @@ def my_complaints(user: dict = Depends(survivor_only), db: sqlite3.Connection = 
 
 
 @router.get("/complaints/{case_id}")
-def my_complaint(case_id: str, request: Request, user: dict = Depends(survivor_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def my_complaint(case_id: str, request: Request, user: dict = Depends(survivor_only), db: DB = Depends(db_dep, scope="function")):
     if db.execute("SELECT 1 FROM cases WHERE id = ? AND is_canary = 1", (case_id,)).fetchone():
         trip_canary(db, user, request, case_id)
         db.commit()

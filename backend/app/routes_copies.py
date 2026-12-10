@@ -3,7 +3,6 @@ released copy itself. Copies are built only from redacted text; the originals ar
 and never leave it.
 """
 import json
-import sqlite3
 from datetime import date as Date
 from typing import Literal
 
@@ -11,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from . import audit, vault
-from .db import db_dep, now_iso
+from .db import DB, Row, db_dep, now_iso
 from .redaction import KINDS, LAYERS, apply, build_context, decision, detect, mark_leaks, score
 from .routes_police import _load_case, police, supervisor_only
 
@@ -30,7 +29,7 @@ class Decision(BaseModel):
     approve: bool
 
 
-def _material(db: sqlite3.Connection, row: sqlite3.Row):
+def _material(db: DB, row: Row):
     identity = vault.get_fields(db, row["id"], IDENTITY)
     originals = vault.get_fields(db, row["id"], ["narrative_original", "place_original", "accused_original"])
     sheet = json.loads(row["case_sheet_json"] or "{}")
@@ -71,7 +70,7 @@ def _header(row, sheet, station, identity, profile: str, naive: bool, locality: 
             ("Area", station["city"]), ("Survivor", survivor)], []
 
 
-def _build(db: sqlite3.Connection, row: sqlite3.Row, profile: str) -> dict:
+def _build(db: DB, row: Row, profile: str) -> dict:
     identity, texts, sheet, station, locality = _material(db, row)
     ctx = build_context(identity, locality)
     keep_kind = (lambda k: KINDS[k][0] >= 6 or k in ("relative_name", "other_name")) if profile == "court" else (lambda k: True)
@@ -115,7 +114,7 @@ def _build(db: sqlite3.Connection, row: sqlite3.Row, profile: str) -> dict:
     }
 
 
-def _copy_out(db: sqlite3.Connection, r: sqlite3.Row, with_body: bool = False) -> dict:
+def _copy_out(db: DB, r: Row, with_body: bool = False) -> dict:
     who = lambda uid: (db.execute("SELECT display_name FROM users WHERE id = ?", (uid,)).fetchone() or [None])[0] if uid else None  # noqa: E731
     out = {"id": r["id"], "case_id": r["case_id"], "profile": r["profile"], "risk_score": r["risk_score"], "status": r["status"],
            "created_at": r["created_at"], "created_by": who(r["created_by"]), "approved_by": who(r["approved_by"])}
@@ -128,7 +127,7 @@ def _copy_out(db: sqlite3.Connection, r: sqlite3.Row, with_body: bool = False) -
     return out
 
 
-def _load_copy(db: sqlite3.Connection, copy_id: int, user: dict) -> sqlite3.Row:
+def _load_copy(db: DB, copy_id: int, user: dict) -> Row:
     r = db.execute("SELECT * FROM public_copies WHERE id = ?", (copy_id,)).fetchone()
     if not r:
         raise HTTPException(404, "Not found")
@@ -137,20 +136,20 @@ def _load_copy(db: sqlite3.Connection, copy_id: int, user: dict) -> sqlite3.Row:
 
 
 @router.post("/cases/{case_id}/copies/preview")
-def preview_copy(case_id: str, body: CopyRequest, user: dict = Depends(police), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def preview_copy(case_id: str, body: CopyRequest, user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
     row = _load_case(db, case_id, user)
     audit.log(db, "copy_previewed", actor=user, case_id=case_id, detail=f"profile={body.profile}")
     return _build(db, row, body.profile)
 
 
 @router.post("/cases/{case_id}/copies", status_code=201)
-def create_copy(case_id: str, body: CopyRequest, user: dict = Depends(police), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def create_copy(case_id: str, body: CopyRequest, user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
     row = _load_case(db, case_id, user)
     built = _build(db, row, body.profile)["kavach"]
     status = built["decision"]
     payload = {"header": built["header"], "sections": built["sections"], "findings": built["findings"], "applied": built["applied"]}
     cur = db.execute(
-        "INSERT INTO public_copies(case_id, profile, risk_score, status, body, created_by, created_at) VALUES (?,?,?,?,?,?,?)",
+        "INSERT INTO public_copies(case_id, profile, risk_score, status, body, created_by, created_at) VALUES (?,?,?,?,?,?,?) RETURNING id",
         (case_id, body.profile, built["score"], status, json.dumps(payload, ensure_ascii=False), user["id"], now_iso()),
     )
     audit.log(db, {"released": "copy_released", "needs_review": "copy_sent_for_review", "blocked": "copy_blocked"}[status],
@@ -159,7 +158,7 @@ def create_copy(case_id: str, body: CopyRequest, user: dict = Depends(police), d
 
 
 @router.get("/copies")
-def list_copies(user: dict = Depends(police), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def list_copies(user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
     if user["role"] == "officer":
         rows = db.execute("SELECT p.* FROM public_copies p JOIN cases c ON c.id = p.case_id WHERE c.assigned_officer_id = ? OR p.created_by = ? "
                           "ORDER BY p.id DESC", (user["id"], user["id"]))
@@ -170,14 +169,14 @@ def list_copies(user: dict = Depends(police), db: sqlite3.Connection = Depends(d
 
 
 @router.get("/copies/{copy_id}")
-def get_copy(copy_id: int, user: dict = Depends(police), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def get_copy(copy_id: int, user: dict = Depends(police), db: DB = Depends(db_dep, scope="function")):
     r = _load_copy(db, copy_id, user)
     audit.log(db, "copy_viewed", actor=user, case_id=r["case_id"], detail=f"copy={copy_id}")
     return _copy_out(db, r, with_body=True)
 
 
 @router.post("/copies/{copy_id}/decide")
-def decide_copy(copy_id: int, body: Decision, user: dict = Depends(supervisor_only), db: sqlite3.Connection = Depends(db_dep, scope="function")):
+def decide_copy(copy_id: int, body: Decision, user: dict = Depends(supervisor_only), db: DB = Depends(db_dep, scope="function")):
     r = _load_copy(db, copy_id, user)
     if r["status"] != "needs_review":
         raise HTTPException(409, "This copy is not waiting for review.")
