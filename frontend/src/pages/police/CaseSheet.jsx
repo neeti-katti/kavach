@@ -19,6 +19,25 @@ const NEXT_STEP = {
 }
 const LANG_NAME = { en: 'English', hi: 'Hindi', kn: 'Kannada' }
 
+// A sealed original that is a PDF: drawn page by page as pictures inside the watermarked view (no PDF viewer, so no
+// download or print button).
+function PdfPages({ dataUrl }) {
+  const [pages, setPages] = useState(null)
+  useEffect(() => {
+    let gone = false
+    import('../../ocr/readDocument').then(({ pdfPages }) => pdfPages(dataUrl))
+      .then(({ pages: canvases }) => { if (!gone) setPages(canvases.map((c) => c.toDataURL('image/jpeg', 0.85))) })
+      .catch(() => { if (!gone) setPages([]) })
+    return () => { gone = true }
+  }, [dataUrl])
+  if (!pages) return <Skeleton className="relative h-8 w-2/3" />
+  return (
+    <div className="relative flex max-h-[60vh] flex-col gap-3 overflow-y-auto">
+      {pages.map((src, i) => <img key={i} src={src} alt={`Original complaint, page ${i + 1}`} className="w-full object-contain" draggable="false" />)}
+    </div>
+  )
+}
+
 function RevealModal({ reveal, onClose, user }) {
   const clock = useClock()
   const toast = useToast()
@@ -58,7 +77,8 @@ function RevealModal({ reveal, onClose, user }) {
         {!data && !error && <Skeleton className="h-8 w-2/3" />}
         {error && <p className="relative text-[#FFB4B5]">{error}</p>}
         {data?.value && <p className="relative text-2xl leading-snug font-semibold whitespace-pre-wrap text-text">{data.value}</p>}
-        {data?.data_url && <img src={data.data_url} alt="Original complaint photo" className="relative max-h-[60vh] w-full object-contain" draggable="false" />}
+        {data?.data_url && !data.data_url.startsWith('data:application/pdf') && <img src={data.data_url} alt="Original complaint photo" className="relative max-h-[60vh] w-full object-contain" draggable="false" />}
+        {data?.data_url?.startsWith('data:application/pdf') && <PdfPages dataUrl={data.data_url} />}
       </div>
       <p className="mt-4 text-xs text-faint">Copying, right-click and printing are blocked. This view is logged and closes automatically.</p>
     </Modal>

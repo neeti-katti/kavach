@@ -32,6 +32,9 @@ Kavach reads every setting from the environment. Nothing secret lives in the rep
 | `INVITE_TTL_HOURS` | `72` | How long a staff invite link works. |
 | `SMS_PROVIDER` | `demo` in demo mode, empty otherwise | Only `demo` exists so far (code shown on screen, demo mode only). |
 | `OTP_SENDS_PER_HOUR` | `5` | Sign-in codes per phone number per hour. |
+| `OCR_PROVIDER` | empty (off) | `google` offers survivors an optional "read it with Google Cloud Vision" box (better on handwriting). Off by default: pages are read on the device. When on, a page is sent to Google only if she ticks the box, which says so. |
+| `GOOGLE_VISION_API_KEY` | empty | API key for Cloud Vision (needed with `OCR_PROVIDER=google`). Keep it in the host's secret settings, never in the repository. |
+| `OCR_SERVER_PAGES_PER_HOUR` | `20` | Pages one person may send to the server reader per hour. |
 | `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS` | `300`, `5` | Code lifetime and wrong tries. |
 | `STAFF_SESSION_HOURS`, `SURVIVOR_SESSION_HOURS` | `8`, `1` | Session lengths. |
 | `ACCEPT_WINDOW_SECONDS` | `120` demo / `7200` | Time an officer has to accept a case before it escalates. |

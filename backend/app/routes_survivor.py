@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import audit, crypto, vault
+from . import audit, crypto, ocr, vault
 from .allocation import allocate
 from .auth import require_roles
 from .security import trip_canary
@@ -74,16 +74,19 @@ def _identity_dict(identity: Identity) -> dict:
     return {k: v.strip() if isinstance(v, str) else v for k, v in d.items() if v not in (None, "")}
 
 
-def _decode_scan(data_url: str) -> tuple[str, bytes]:
-    m = re.match(r"^data:(image/(?:png|jpeg|webp));base64,(.+)$", data_url, re.S)
+def _decode_scan(data_url: str, images_only: bool = False) -> tuple[str, bytes]:
+    kinds = r"image/(?:png|jpeg|webp)" if images_only else r"image/(?:png|jpeg|webp)|application/pdf"
+    m = re.match(rf"^data:({kinds});base64,(.+)$", data_url, re.S)
     if not m:
-        raise HTTPException(400, "The photo must be a PNG, JPEG or WebP image.")
+        raise HTTPException(400, "The photo must be a PNG, JPEG or WebP image." if images_only else "The file must be a PNG, JPEG or WebP image, or a PDF.")
     try:
         data = base64.b64decode(m.group(2), validate=True)
     except binascii.Error:
         raise HTTPException(400, "The photo could not be read.")
     if len(data) > MAX_SCAN_BYTES:
         raise HTTPException(413, "The photo is larger than 5 MB.")
+    if m.group(1) == "application/pdf" and not data.startswith(b"%PDF-"):
+        raise HTTPException(400, "The PDF could not be read.")
     return m.group(1), data
 
 
@@ -112,15 +115,50 @@ def _public_case(db: DB, row: Row) -> dict:
     }
 
 
+class OcrWord(BaseModel):
+    t: str = Field(max_length=200)
+    c: int = Field(ge=0, le=100)
+
+
 class ExtractRequest(BaseModel):
     text: str = Field(min_length=1, max_length=20000)
+    words: list[OcrWord] | None = Field(default=None, max_length=8000)  # OCR word confidences, to flag unclear fields
+
+
+class ServerOcrRequest(BaseModel):
+    image: str = Field(max_length=8_000_000)   # one page, data URL (PNG, JPEG or WebP)
+    consent: bool                              # she ticked "send the page to Google"
+
+
+@router.get("/ocr")
+def ocr_options(user: dict = Depends(survivor_only)):
+    """Whether the optional server reader is available (it is off unless the deployment switches it on)."""
+    return ocr.info()
+
+
+@router.post("/ocr")
+def ocr_page(body: ServerOcrRequest, request: Request, user: dict = Depends(survivor_only), db: DB = Depends(db_dep, scope="function")):
+    """Read one page with Google Cloud Vision, only with her consent. Nothing from this step is stored."""
+    if not ocr.enabled():
+        raise HTTPException(404, "Server reading is not available.")
+    if not body.consent:
+        raise HTTPException(400, "Tick the box to send the page to Google, or use the reader on this device.")
+    mime, data = _decode_scan(body.image, images_only=True)
+    if not ocr.allow(user["id"]):
+        raise HTTPException(429, "You have used server reading many times this hour. Use the reader on this device, or try later.")
+    try:
+        out = ocr.read_with_google(data)
+    except ocr.OcrUnavailable as e:
+        raise HTTPException(502, str(e)) from e
+    audit.log(db, "server_ocr_used", actor=user, detail=f"provider=google bytes={len(data)} words={len(out['words'])}")
+    return out
 
 
 @router.post("/extract")
 def extract_fields(body: ExtractRequest, user: dict = Depends(survivor_only)):
     """Fill the form from her own complaint page. Her phone comes from her sign-in, never from numbers in the text.
     Nothing is stored; she checks every field before sending."""
-    out = extract(body.text)
+    out = extract(body.text, [w.model_dump() for w in body.words] if body.words else None)
     if user.get("phone_enc"):
         out["identity"]["phone"] = crypto.decrypt_text(user["phone_nonce"], user["phone_enc"], f"user-phone:{user['phone_hash']}")
     return out

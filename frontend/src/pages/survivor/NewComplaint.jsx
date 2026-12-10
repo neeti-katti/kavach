@@ -9,6 +9,7 @@ import { TokenText } from '../../components/TokenText'
 import { Button, Card, Field, inputClass } from '../../components/ui'
 import { SAMPLE_DETAILS, samplePage } from '../../demoSamples'
 import { LANGS, useLang } from '../../i18n'
+import { isPdf, pagesOf, readDocument, serverRead } from '../../ocr/readDocument'
 
 const textareaClass = inputClass.replace('h-11', 'min-h-[132px] py-3 leading-relaxed')
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
@@ -22,25 +23,13 @@ const EMPTY = {
   urgent: false,
   source: 'scan',
   scanImage: null,
+  scanPreview: null,
   ocrText: '',
   ocrChecked: false,
 }
 
-// OCR runs inside the browser; the photo never leaves the device for reading. It reads Kannada, Hindi and English
-// together, so the page is read correctly whatever language the screen is in. Language data is not cached.
-async function readPage(dataUrl, onProgress) {
-  const { createWorker } = await import('tesseract.js')
-  const worker = await createWorker('kan+hin+eng', 1, {
-    cacheMethod: 'none',
-    logger: (m) => { if (m.status === 'recognizing text') onProgress(m.progress) },
-  })
-  try {
-    const { data } = await worker.recognize(dataUrl)
-    return data.text.replace(/\n{3,}/g, '\n\n').trim()
-  } finally {
-    await worker.terminate()
-  }
-}
+// Reading happens on this device by default (ocr/readDocument.js): photos, scans and PDFs, Kannada, Hindi and English
+// together. Only if the person ticks the box, and the deployment offers it, is the page sent to Google Cloud Vision.
 
 function scriptOf(text) {
   const deva = (text.match(/[ऀ-ॿ]/g) ?? []).length
@@ -82,6 +71,12 @@ export default function NewComplaint() {
   const [form, setForm] = useState(EMPTY)
   const [errors, setErrors] = useState({})
   const [ocr, setOcr] = useState({ busy: false, progress: 0, error: '' })
+  const [reading, setReading] = useState(null)        // confidence, pages, turned, engine of the last reading
+  const [unclear, setUnclear] = useState([])          // fields filled from words the reader was unsure of
+  const [serverOcr, setServerOcr] = useState(null)    // { server, provider } from the deployment
+  const [useServer, setUseServer] = useState(false)
+  const wordsRef = useRef(null)                       // OCR words with confidence; kept in memory only
+  useEffect(() => { api('/survivor/ocr').then(setServerOcr).catch(() => {}) }, [])
   const [filling, setFilling] = useState(false)
   const [prefilled, setPrefilled] = useState(false)
   const [preview, setPreview] = useState(null)
@@ -96,7 +91,8 @@ export default function NewComplaint() {
   const setId = (k) => (e) => setForm((f) => ({ ...f, identity: { ...f.identity, [k]: e.target.value } }))
   const setInc = (k) => (e) => setForm((f) => ({ ...f, incident: { ...f.incident, [k]: e.target.value } }))
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
-  const narrativeText = form.source === 'scan' ? form.ocrText : form.narrative
+  const narrativeText = form.source === 'scan' ? (form.narrative || form.ocrText) : form.narrative
+  const check = (k) => (unclear.includes(k) ? <span className="text-[#F3C27A]" data-unclear={k}>{t.unclearField}</span> : undefined)
   const scanReady = form.scanImage && !ocr.busy && form.ocrText.trim().length >= 20
 
   function validate(s) {
@@ -128,15 +124,18 @@ export default function NewComplaint() {
   }
 
   // Fill empty fields from what the page says (and her phone from her sign-in). She checks everything next.
-  async function fillFromText(text) {
-    const r = await api('/survivor/extract', { method: 'POST', body: { text } })
+  async function fillFromText(text, words = null) {
+    const r = await api('/survivor/extract', { method: 'POST', body: { text, words } })
     const pick = (current, found) => (current?.trim() ? current : found ?? current)
     setForm((f) => ({
       ...f,
       language: f.language ?? r.language,
       identity: Object.fromEntries(Object.entries(f.identity).map(([k, v]) => [k, pick(v, r.identity[k] ?? null)])),
       incident: Object.fromEntries(Object.entries(f.incident).map(([k, v]) => [k, pick(v, r.incident[k] ?? null)])),
+      accused: pick(f.accused, r.accused),
+      narrative: f.source === 'scan' ? pick(f.narrative, r.narrative) : f.narrative,
     }))
+    setUnclear(r.low_confidence ?? [])
     return r.found.length > 0
   }
 
@@ -144,7 +143,7 @@ export default function NewComplaint() {
     if (!validate(step)) return
     if (step === 0) {
       setFilling(true)
-      try { setPrefilled(await fillFromText(form.ocrText)) } catch { setPrefilled(false) } finally { setFilling(false) }
+      try { setPrefilled(await fillFromText(form.ocrText, wordsRef.current)) } catch { setPrefilled(false) } finally { setFilling(false) }
     }
     if (step === 2) {
       setPreview(null)
@@ -162,7 +161,10 @@ export default function NewComplaint() {
   }
 
   async function typeInstead() {
-    setForm((f) => ({ ...f, source: 'typed', scanImage: null, ocrText: '', ocrChecked: false }))
+    setForm((f) => ({ ...f, source: 'typed', scanImage: null, scanPreview: null, ocrText: '', ocrChecked: false, narrative: '' }))
+    wordsRef.current = null
+    setReading(null)
+    setUnclear([])
     setPrefilled(false)
     try { await fillFromText('-') } catch { /* phone stays empty; she types it */ }
     setErrors({})
@@ -182,21 +184,35 @@ export default function NewComplaint() {
     startReading(await samplePage(l))
   }
 
-  function startReading(dataUrl) {
-    setForm((f) => ({ ...f, source: 'scan', scanImage: dataUrl, ocrText: '', ocrChecked: false, language: null }))
+  async function startReading(dataUrl) {
+    let preview = dataUrl
+    if (isPdf(null, dataUrl)) {
+      try { preview = (await pagesOf(dataUrl)).pages[0].toDataURL('image/jpeg', 0.85) } catch { preview = null }
+    }
+    setForm((f) => ({ ...f, source: 'scan', scanImage: dataUrl, scanPreview: preview, ocrText: '', ocrChecked: false, language: null, narrative: '' }))
     runOcr(dataUrl)
   }
 
-  async function runOcr(dataUrl = form.scanImage) {
+  async function runOcr(dataUrl = form.scanImage, server = useServer && serverOcr?.server) {
     setOcr({ busy: true, progress: 0, error: '' })
     try {
-      const text = await readPage(dataUrl, (p) => setOcr((o) => ({ ...o, progress: p })))
-      setForm((f) => ({ ...f, ocrText: text, ocrChecked: false, language: scriptOf(text) }))
+      const onProgress = (p) => setOcr((o) => ({ ...o, progress: p }))
+      const r = server ? await serverRead(dataUrl, { onProgress }) : await readDocument(dataUrl, { onProgress })
+      wordsRef.current = r.words.slice(0, 8000)
+      setReading({ confidence: r.confidence, pages: r.pages, totalPages: r.totalPages, turned: r.rotated.some((d) => d), engine: r.engine })
+      setForm((f) => ({ ...f, ocrText: r.text, ocrChecked: false, language: scriptOf(r.text), narrative: '' }))
       setOcr({ busy: false, progress: 1, error: '' })
-    } catch {
-      setOcr({ busy: false, progress: 0, error: 'The page could not be read. Check your internet connection and try again, or type the complaint instead.' })
+    } catch (e) {
+      setOcr({ busy: false, progress: 0, error: e?.status ? e.message : 'The page could not be read. Check your internet connection and try again, or type the complaint instead.' })
     }
   }
+
+  // Demo only: lets the OCR evaluation drive the same reader the form uses.
+  useEffect(() => {
+    if (!demo) return undefined
+    window.kavachReadDocument = (dataUrl) => readDocument(dataUrl)
+    return () => { delete window.kavachReadDocument }
+  }, [demo])
 
   function fillSample() {
     setForm((f) => ({ ...f, identity: { ...SAMPLE_DETAILS[lang].identity }, incident: { ...SAMPLE_DETAILS[lang].incident }, accused: SAMPLE_DETAILS[lang].accused }))
@@ -271,7 +287,7 @@ export default function NewComplaint() {
             <h2 className="text-xl font-semibold text-text">{t.uploadTitle}</h2>
             <p className="mt-1 text-sm text-muted">{t.uploadSub}</p>
           </div>
-          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" id="f-scan" onChange={pickPhoto} />
+          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="sr-only" id="f-scan" onChange={pickPhoto} />
           {!form.scanImage && (
             <div className="flex flex-col gap-4">
               <button type="button" onClick={() => fileRef.current?.click()}
@@ -279,7 +295,14 @@ export default function NewComplaint() {
                 <span className="grid h-16 w-16 place-items-center rounded-2xl bg-gold/15 text-gold"><Upload size={30} aria-hidden /></span>
                 <span className="text-lg font-semibold text-text">{t.scanPick}</span>
                 <span className="max-w-md text-sm text-muted">{t.scanHint}</span>
+                <span className="text-xs text-faint">{t.scanTypes}</span>
               </button>
+              {serverOcr?.server && (
+                <label className="flex items-start gap-3 rounded-xl border border-warn/40 bg-warn/[.06] px-4 py-3 text-sm text-text">
+                  <input id="f-server-ocr" type="checkbox" className="mt-0.5 h-5 w-5 accent-[#D4AF37]" checked={useServer} onChange={(e) => setUseServer(e.target.checked)} />
+                  <span>{t.serverOcr}<span className="mt-1 block text-xs text-muted">{t.serverOcrNote}</span></span>
+                </label>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <button type="button" onClick={typeInstead} className="flex items-center gap-2 text-sm text-gold-soft hover:underline">
                   <PenLine size={16} aria-hidden />{t.typeInstead}
@@ -297,7 +320,7 @@ export default function NewComplaint() {
           {form.scanImage && (
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
               <figure className="overflow-hidden rounded-2xl border border-line bg-ink/60">
-                <img src={form.scanImage} alt="Your complaint photo" className="max-h-[560px] w-full object-contain" />
+                {form.scanPreview && <img src={form.scanPreview} alt="Your complaint photo" className="max-h-[560px] w-full object-contain" />}
               </figure>
               <div className="flex flex-col gap-3">
                 {ocr.busy ? (
@@ -314,6 +337,16 @@ export default function NewComplaint() {
                       <p className="text-sm text-muted">{t.scanCheck}</p>
                       {form.ocrText && <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-2.5 py-1 text-xs text-gold-soft"><Languages size={13} aria-hidden />{t.langFound}: {langName}</span>}
                     </div>
+                    {reading && form.ocrText && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs" data-ocr-confidence={reading.confidence}>
+                        <span className={`rounded-full border px-2.5 py-1 ${reading.confidence < 70 ? 'border-warn/50 bg-warn/10 text-[#F3C27A]' : 'border-ok/40 bg-ok/10 text-ok'}`}>
+                          {t.scanConfidence.replace('{n}', reading.confidence)}{reading.engine === 'server' ? ' · Google Cloud Vision' : ''}
+                        </span>
+                        {reading.pages > 1 && <span className="rounded-full border border-line px-2.5 py-1 text-muted">{t.scanPages.replace('{n}', reading.pages)}</span>}
+                        {reading.turned && <span className="rounded-full border border-line px-2.5 py-1 text-muted">{t.scanTurned}</span>}
+                      </div>
+                    )}
+                    {reading && reading.confidence < 70 && form.ocrText && <p role="status" className="rounded-xl border border-warn/40 bg-warn/[.08] px-4 py-3 text-sm text-[#F3C27A]">{t.scanUnclear}</p>}
                     <textarea id="f-ocr" className={`${textareaClass} min-h-[320px]`} value={form.ocrText} lang={complaintLang}
                       onChange={(e) => setForm((f) => ({ ...f, ocrText: e.target.value, ocrChecked: false }))} />
                     <label className="flex items-center gap-3 text-sm text-text">
@@ -327,6 +360,11 @@ export default function NewComplaint() {
                 <div className="flex flex-wrap gap-3">
                   <Button type="button" size="sm" variant="secondary" icon={FileImage} onClick={() => fileRef.current?.click()} disabled={ocr.busy}>{t.scanChange}</Button>
                   <Button type="button" size="sm" variant="ghost" icon={RotateCcw} onClick={() => runOcr()} disabled={ocr.busy}>{t.scanAgain}</Button>
+                  {serverOcr?.server && (
+                    <label className="flex items-center gap-2 text-xs text-muted" title={t.serverOcrNote}>
+                      <input type="checkbox" className="h-4 w-4 accent-[#D4AF37]" checked={useServer} onChange={(e) => setUseServer(e.target.checked)} disabled={ocr.busy} />{t.serverOcr}
+                    </label>
+                  )}
                   <Button type="button" size="sm" variant="ghost" icon={PenLine} onClick={typeInstead} disabled={ocr.busy}>{t.typeInstead}</Button>
                 </div>
               </div>
@@ -352,15 +390,15 @@ export default function NewComplaint() {
             </div>
           </div>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-            <div className="md:col-span-2"><Field label={t.fName} id="f-name" error={errors.name}><input id="f-name" className={inputClass} autoComplete="off" value={id.name} onChange={setId('name')} /></Field></div>
-            <Field label={t.fAge} id="f-age" error={errors.age}><input id="f-age" className={inputClass} inputMode="numeric" value={id.age} onChange={setId('age')} /></Field>
+            <div className="md:col-span-2"><Field label={t.fName} id="f-name" error={errors.name} hint={check('name')}><input id="f-name" className={inputClass} autoComplete="off" value={id.name} onChange={setId('name')} /></Field></div>
+            <Field label={t.fAge} id="f-age" error={errors.age} hint={check('age')}><input id="f-age" className={inputClass} inputMode="numeric" value={id.age} onChange={setId('age')} /></Field>
             <Field label={t.fPhone} id="f-phone" error={errors.phone}><input id="f-phone" className={inputClass} inputMode="numeric" autoComplete="off" value={id.phone} onChange={setId('phone')} /></Field>
-            <div className="md:col-span-2 xl:col-span-3"><Field label={t.fAddress} id="f-address" error={errors.address}><input id="f-address" className={inputClass} autoComplete="off" value={id.address} onChange={setId('address')} /></Field></div>
-            <Field label={t.fPincode} id="f-pincode" error={errors.pincode}><input id="f-pincode" className={inputClass} inputMode="numeric" maxLength={6} value={id.pincode} onChange={setId('pincode')} /></Field>
-            <Field label={t.fFather} id="f-father"><input id="f-father" className={inputClass} autoComplete="off" value={id.father_name} onChange={setId('father_name')} /></Field>
-            <Field label={t.fMother} id="f-mother"><input id="f-mother" className={inputClass} autoComplete="off" value={id.mother_name} onChange={setId('mother_name')} /></Field>
+            <div className="md:col-span-2 xl:col-span-3"><Field label={t.fAddress} id="f-address" error={errors.address} hint={check('address')}><input id="f-address" className={inputClass} autoComplete="off" value={id.address} onChange={setId('address')} /></Field></div>
+            <Field label={t.fPincode} id="f-pincode" error={errors.pincode} hint={check('pincode')}><input id="f-pincode" className={inputClass} inputMode="numeric" maxLength={6} value={id.pincode} onChange={setId('pincode')} /></Field>
+            <Field label={t.fFather} id="f-father" hint={check('father_name')}><input id="f-father" className={inputClass} autoComplete="off" value={id.father_name} onChange={setId('father_name')} /></Field>
+            <Field label={t.fMother} id="f-mother" hint={check('mother_name')}><input id="f-mother" className={inputClass} autoComplete="off" value={id.mother_name} onChange={setId('mother_name')} /></Field>
             <div className="md:col-span-2"><Field label={t.fGuardian} id="f-guardian"><input id="f-guardian" className={inputClass} autoComplete="off" value={id.guardian_name} onChange={setId('guardian_name')} /></Field></div>
-            <div className="md:col-span-2"><Field label={t.fSchool} id="f-school"><input id="f-school" className={inputClass} autoComplete="off" value={id.school_or_workplace} onChange={setId('school_or_workplace')} /></Field></div>
+            <div className="md:col-span-2"><Field label={t.fSchool} id="f-school" hint={check('school_or_workplace')}><input id="f-school" className={inputClass} autoComplete="off" value={id.school_or_workplace} onChange={setId('school_or_workplace')} /></Field></div>
             <div className="md:col-span-2"><Field label={t.fEmail} id="f-email"><input id="f-email" type="email" className={inputClass} autoComplete="off" value={id.email} onChange={setId('email')} /></Field></div>
           </div>
         </Card>
@@ -371,12 +409,12 @@ export default function NewComplaint() {
           <Card className="p-6 lg:p-8">
             <h2 className="mb-5 text-lg font-semibold text-text">{t.incidentDetails}</h2>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-              <Field label={t.fDate} id="f-date"><input id="f-date" type="date" className={inputClass} value={form.incident.date} onChange={setInc('date')} /></Field>
+              <Field label={t.fDate} id="f-date" hint={check('incident.date')}><input id="f-date" type="date" className={inputClass} value={form.incident.date} onChange={setInc('date')} /></Field>
               <Field label={t.fTime} id="f-time"><input id="f-time" type="time" className={inputClass} value={form.incident.time} onChange={setInc('time')} /></Field>
-              <Field label={t.fLocality} id="f-locality" error={errors.locality}><input id="f-locality" className={inputClass} value={form.incident.locality} onChange={setInc('locality')} /></Field>
+              <Field label={t.fLocality} id="f-locality" error={errors.locality} hint={check('incident.locality')}><input id="f-locality" className={inputClass} value={form.incident.locality} onChange={setInc('locality')} /></Field>
               <Field label={t.fIncidentPin} id="f-incident-pin" error={errors.incidentPin}><input id="f-incident-pin" className={inputClass} inputMode="numeric" maxLength={6} value={form.incident.pincode} onChange={setInc('pincode')} /></Field>
-              <div className="md:col-span-2 xl:col-span-4"><Field label={t.fPlace} id="f-place"><input id="f-place" className={inputClass} value={form.incident.place} onChange={setInc('place')} /></Field></div>
-              <div className="md:col-span-2 xl:col-span-4"><Field label={t.fAccused} id="f-accused"><textarea id="f-accused" className={textareaClass} rows={3} value={form.accused} onChange={set('accused')} /></Field></div>
+              <div className="md:col-span-2 xl:col-span-4"><Field label={t.fPlace} id="f-place" hint={check('incident.place')}><input id="f-place" className={inputClass} value={form.incident.place} onChange={setInc('place')} /></Field></div>
+              <div className="md:col-span-2 xl:col-span-4"><Field label={t.fAccused} id="f-accused" hint={check('accused')}><textarea id="f-accused" className={textareaClass} rows={3} value={form.accused} onChange={set('accused')} /></Field></div>
             </div>
           </Card>
 
@@ -401,10 +439,10 @@ export default function NewComplaint() {
               </Field>
             ) : (
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                <img src={form.scanImage} alt="Your complaint photo" className="max-h-[360px] w-full rounded-xl border border-line bg-ink/60 object-contain" />
+                {form.scanPreview && <img src={form.scanPreview} alt="Your complaint photo" className="max-h-[360px] w-full rounded-xl border border-line bg-ink/60 object-contain" />}
                 <Field label={t.fNarrative} id="f-ocr2" error={errors.narrative}>
-                  <textarea id="f-ocr2" className={`${textareaClass} min-h-[300px]`} value={form.ocrText} lang={complaintLang}
-                    onChange={(e) => setForm((f) => ({ ...f, ocrText: e.target.value }))} />
+                  <textarea id="f-ocr2" className={`${textareaClass} min-h-[300px]`} value={narrativeText} lang={complaintLang}
+                    onChange={(e) => setForm((f) => ({ ...f, narrative: e.target.value }))} />
                 </Field>
               </div>
             )}

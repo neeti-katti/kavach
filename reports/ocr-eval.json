@@ -1,0 +1,2392 @@
+{
+  "generated": "2026-12-10T16:45:18.314Z",
+  "engine": "tesseract.js 7 (kan+hin+eng), on device",
+  "groups": {
+    "en|all": {
+      "docs": 21,
+      "errors": 0,
+      "right": 217,
+      "total": 231,
+      "account": 20.691000000000003,
+      "perField": {
+        "name": 19,
+        "age": 21,
+        "father_name": 20,
+        "mother_name": 19,
+        "school_or_workplace": 21,
+        "address": 18,
+        "pincode": 21,
+        "incident.date": 21,
+        "incident.place": 19,
+        "incident.locality": 19,
+        "accused": 19
+      },
+      "ms": 324361
+    },
+    "en|printed": {
+      "docs": 10,
+      "errors": 0,
+      "right": 110,
+      "total": 110,
+      "account": 9.998000000000001,
+      "perField": {
+        "name": 10,
+        "age": 10,
+        "father_name": 10,
+        "mother_name": 10,
+        "school_or_workplace": 10,
+        "address": 10,
+        "pincode": 10,
+        "incident.date": 10,
+        "incident.place": 10,
+        "incident.locality": 10,
+        "accused": 10
+      },
+      "ms": 75697
+    },
+    "all|printed": {
+      "docs": 30,
+      "errors": 0,
+      "right": 316,
+      "total": 330,
+      "account": 29.272000000000002,
+      "perField": {
+        "name": 30,
+        "age": 29,
+        "father_name": 30,
+        "mother_name": 29,
+        "school_or_workplace": 27,
+        "address": 28,
+        "pincode": 27,
+        "incident.date": 30,
+        "incident.place": 27,
+        "incident.locality": 29,
+        "accused": 30
+      },
+      "ms": 298487
+    },
+    "all|all": {
+      "docs": 63,
+      "errors": 0,
+      "right": 653,
+      "total": 693,
+      "account": 61.15599999999999,
+      "perField": {
+        "name": 61,
+        "age": 62,
+        "father_name": 62,
+        "mother_name": 59,
+        "school_or_workplace": 59,
+        "address": 54,
+        "pincode": 56,
+        "incident.date": 63,
+        "incident.place": 57,
+        "incident.locality": 59,
+        "accused": 61
+      },
+      "ms": 942700
+    },
+    "en|hard": {
+      "docs": 10,
+      "errors": 0,
+      "right": 96,
+      "total": 110,
+      "account": 9.700000000000001,
+      "perField": {
+        "name": 8,
+        "age": 10,
+        "father_name": 9,
+        "mother_name": 8,
+        "school_or_workplace": 10,
+        "address": 7,
+        "pincode": 10,
+        "incident.date": 10,
+        "incident.place": 8,
+        "incident.locality": 8,
+        "accused": 8
+      },
+      "ms": 233069
+    },
+    "all|hard": {
+      "docs": 30,
+      "errors": 0,
+      "right": 305,
+      "total": 330,
+      "account": 28.955000000000002,
+      "perField": {
+        "name": 28,
+        "age": 30,
+        "father_name": 29,
+        "mother_name": 27,
+        "school_or_workplace": 29,
+        "address": 23,
+        "pincode": 27,
+        "incident.date": 30,
+        "incident.place": 27,
+        "incident.locality": 27,
+        "accused": 28
+      },
+      "ms": 607310
+    },
+    "en|PDF": {
+      "docs": 1,
+      "errors": 0,
+      "right": 11,
+      "total": 11,
+      "account": 0.993,
+      "perField": {
+        "name": 1,
+        "age": 1,
+        "father_name": 1,
+        "mother_name": 1,
+        "school_or_workplace": 1,
+        "address": 1,
+        "pincode": 1,
+        "incident.date": 1,
+        "incident.place": 1,
+        "incident.locality": 1,
+        "accused": 1
+      },
+      "ms": 15595
+    },
+    "all|PDF": {
+      "docs": 3,
+      "errors": 0,
+      "right": 32,
+      "total": 33,
+      "account": 2.929,
+      "perField": {
+        "name": 3,
+        "age": 3,
+        "father_name": 3,
+        "mother_name": 3,
+        "school_or_workplace": 3,
+        "address": 3,
+        "pincode": 2,
+        "incident.date": 3,
+        "incident.place": 3,
+        "incident.locality": 3,
+        "accused": 3
+      },
+      "ms": 36903
+    },
+    "hi|all": {
+      "docs": 21,
+      "errors": 0,
+      "right": 218,
+      "total": 231,
+      "account": 20.753,
+      "perField": {
+        "name": 21,
+        "age": 20,
+        "father_name": 21,
+        "mother_name": 19,
+        "school_or_workplace": 19,
+        "address": 19,
+        "pincode": 15,
+        "incident.date": 21,
+        "incident.place": 21,
+        "incident.locality": 21,
+        "accused": 21
+      },
+      "ms": 252309
+    },
+    "hi|printed": {
+      "docs": 10,
+      "errors": 0,
+      "right": 104,
+      "total": 110,
+      "account": 9.898000000000001,
+      "perField": {
+        "name": 10,
+        "age": 9,
+        "father_name": 10,
+        "mother_name": 9,
+        "school_or_workplace": 9,
+        "address": 10,
+        "pincode": 7,
+        "incident.date": 10,
+        "incident.place": 10,
+        "incident.locality": 10,
+        "accused": 10
+      },
+      "ms": 96572
+    },
+    "hi|hard": {
+      "docs": 10,
+      "errors": 0,
+      "right": 103,
+      "total": 110,
+      "account": 9.858999999999998,
+      "perField": {
+        "name": 10,
+        "age": 10,
+        "father_name": 10,
+        "mother_name": 9,
+        "school_or_workplace": 9,
+        "address": 8,
+        "pincode": 7,
+        "incident.date": 10,
+        "incident.place": 10,
+        "incident.locality": 10,
+        "accused": 10
+      },
+      "ms": 146495
+    },
+    "hi|PDF": {
+      "docs": 1,
+      "errors": 0,
+      "right": 11,
+      "total": 11,
+      "account": 0.996,
+      "perField": {
+        "name": 1,
+        "age": 1,
+        "father_name": 1,
+        "mother_name": 1,
+        "school_or_workplace": 1,
+        "address": 1,
+        "pincode": 1,
+        "incident.date": 1,
+        "incident.place": 1,
+        "incident.locality": 1,
+        "accused": 1
+      },
+      "ms": 9242
+    },
+    "kn|all": {
+      "docs": 21,
+      "errors": 0,
+      "right": 218,
+      "total": 231,
+      "account": 19.712000000000003,
+      "perField": {
+        "name": 21,
+        "age": 21,
+        "father_name": 21,
+        "mother_name": 21,
+        "school_or_workplace": 19,
+        "address": 17,
+        "pincode": 20,
+        "incident.date": 21,
+        "incident.place": 17,
+        "incident.locality": 19,
+        "accused": 21
+      },
+      "ms": 366030
+    },
+    "kn|printed": {
+      "docs": 10,
+      "errors": 0,
+      "right": 102,
+      "total": 110,
+      "account": 9.376,
+      "perField": {
+        "name": 10,
+        "age": 10,
+        "father_name": 10,
+        "mother_name": 10,
+        "school_or_workplace": 8,
+        "address": 8,
+        "pincode": 10,
+        "incident.date": 10,
+        "incident.place": 7,
+        "incident.locality": 9,
+        "accused": 10
+      },
+      "ms": 126218
+    },
+    "kn|hard": {
+      "docs": 10,
+      "errors": 0,
+      "right": 106,
+      "total": 110,
+      "account": 9.396,
+      "perField": {
+        "name": 10,
+        "age": 10,
+        "father_name": 10,
+        "mother_name": 10,
+        "school_or_workplace": 10,
+        "address": 8,
+        "pincode": 10,
+        "incident.date": 10,
+        "incident.place": 9,
+        "incident.locality": 9,
+        "accused": 10
+      },
+      "ms": 227746
+    },
+    "kn|PDF": {
+      "docs": 1,
+      "errors": 0,
+      "right": 10,
+      "total": 11,
+      "account": 0.94,
+      "perField": {
+        "name": 1,
+        "age": 1,
+        "father_name": 1,
+        "mother_name": 1,
+        "school_or_workplace": 1,
+        "address": 1,
+        "pincode": 0,
+        "incident.date": 1,
+        "incident.place": 1,
+        "incident.locality": 1,
+        "accused": 1
+      },
+      "ms": 12066
+    }
+  },
+  "results": [
+    {
+      "id": "en-01",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 10066,
+      "confidence": 96,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nHebbal Police Station,\n\nBengaluru.\n\nDate: 08.03.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Ananya Sharma and I am 15 years old.\n\nMy father is Ramesh Sharma and my mother is Sunita Sharma.\n\nI study in St. Mary's High School.\n\nI live at No. 14, 2nd Main Road, Jayanagar, Bengaluru - 560041.\n\nOn 5 March 2026, at about 6 pm, I was near the bus stand in Hebbal when a man started following\nme. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The man was\nabout 30 years old, tall, with a beard and a red shirt. I was very scared and told my family the same\nnight.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nAnanya Sharma",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-01",
+      "lang": "en",
+      "condition": "phone photo",
+      "ms": 14395,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಹ\n\nThe Station House Officer,\n\nHebbal Police Station,\n\nBengaluru.\n\nDate: 08.03.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Ananya Sharma and I am 15 years old.\n\nMy father is Ramesh Sharma and my mother is Sunita Sharma.\n\nI study in St. Mary's High School.\n\nI live at No. 14, 2nd Main Road, Jayanagar, Bengaluru - 560041.\n\nOn 5 March 2026, at about 6 pm, I was near the bus stand in Hebbal when a man started following\n\nme. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The man was\n\nabout 30 years old, tall, with a beard and a red shirt. I was very scared and told my family the same\n\nnight.\n\n1 request you to register my complaint and take strict action.\n\nYours faithfully,\n\nAnanya Sharma\nK\n\ny=",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.998,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-01",
+      "lang": "en",
+      "condition": "PDF, 2 pages",
+      "ms": 15595,
+      "confidence": 95,
+      "rotated": [
+        0,
+        0
+      ],
+      "pages": 2,
+      "text": "To,\n\nThe Station House Officer,\n\nHebbal Police Station,\n\nBengaluru.\n\nDate: 08.03.2026\n\nSubject: Complaint of sexual harassment\nRespected Sir/Madam,\n\nMy name is Ananya Sharma and 1 am 15 years old.\n\nMy father is Ramesh Sharma and my mother is Sunita Sharma.\n\nI study in St. Mary's High School.\n\nI live at No. 14, 2nd Main Road, Jayanagar, Bengaluru - 560041.\n\nOn 5 March 2026, at about 6 pm, 1 was near the bus stand in Hebbal when\na man started following me. He said dirty things to me and tried to pull my\nhand. I shouted and he ran away. The man was about 30 years old, tall,\nwith a beard and a red shirt. [ was very scared and told my family the same\nnight.\n\n] request you to register my complaint and take strict action.\n\nYours faithfully,\n\nAnanya Sharma",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.993,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-01",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 11774,
+      "confidence": 94,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nलाजपत नगर थाना,\n\nदिल्ली\n\nदिनांक: 08.03.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम अंजलि वर्मा है और मेरी उम्र 15 वर्ष है।\n\nमेरे पिता का नाम राजेश वर्मा है और माता का नाम सुनीता वर्मा है।\n\nमैं सरस्वती विद्या मंदिर में पढ़ती हूँ।\n\nमेरा पता: मकान नंबर 12, गली नंबर 4, लाजपत नगर, दिल्‍ली - 110024 है।\n\nदिनांक 5 मार्च 2026 को शाम लगभग 6 बजे मैं लाजपत नगर में बस स्टैंड के पास थी, तभी एक आदमी मेरा\nपीछा करने लगा। उसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं farang तो वह भाग\nगया। वह आदमी लगभग 30 साल का, लंबा, दाढ़ी वाला और लाल कमीज़ पहने हुए था। मैं बहुत डर गई थी\nऔर उसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nअंजलि वर्मा",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.988,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-01",
+      "lang": "hi",
+      "condition": "phone photo",
+      "ms": 11945,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಕ में,\n\nथाना प्रभारी महोदय,\n\nलाजपत नगर थाना,\n\nदिल्ली\n\nदिनांक: 08.03.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम अंजलि वर्मा है और मेरी उम्र 15 वर्ष है।\n\nमेरे पिता का नाम राजेश वर्मा है और माता का नाम सुनीता वर्मा है।\n\nमैं सरस्वती विद्या मंदिर में पढ़ती हूँ।\n\nमेरा पता: मकान नंबर 12, गली नंबर 4, लाजपत नगर, दिल्‍ली - 110024 ಕ|\nदिनांक 5 मार्च 2026 को शाम लगभग 6 बजे मैं लाजपत नगर में बस स्टैंड के पास थी, तभी एक आदमी मेरा\nपीछा करने लगा। उसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं Fears तो वह भाग\nगया। वह आदमी लगभग 30 साल का, लंबा, दाढ़ी वाला और लाल कमीज़ पहने हुए था। मैं बहुत डर गई थी\nऔर उसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nअंजलि वर्मा",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.984,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "hi-01",
+      "lang": "hi",
+      "condition": "PDF, 2 pages",
+      "ms": 9242,
+      "confidence": 93,
+      "rotated": [
+        0,
+        0
+      ],
+      "pages": 2,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nलाजपत नगर थाना,\n\nदिल्ली\n\nदिनांक: 08.03.2026\n\nविषय: यौन उत्पीड़न की शिकायत\nमहोदय,\n\nमेरा नाम अंजलि वर्मा है और मेरी उम्र 15 वर्ष ಕ|\n\nमेरे पिता का नाम राजेश वर्मा है और माता का नाम सुनीता वर्मा है।\n\nमैं सरस्वती विद्या मंदिर में पढ़ती हूँ।\n\nमेरा पता: मकान नंबर 12, गली नंबर 4, लाजपत नगर, दिल्‍ली - 110024 है।\nदिनांक 5 मार्च 2026 को शाम लगभग 6 बजे मैं लाजपत नगर में बस स्टैंड के पास\nथी, तभी एक आदमी मेरा पीछा करने लगा। उसने मुझसे गंदी बातें कीं और मेरा\nहाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया। वह आदमी लगभग 30\nसाल का, लंबा, दाढ़ी वाला और लाल कमीज़ पहने हुए था। मैं बहुत डर गई थी\nऔर उसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nअंजलि वर्मा",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.996,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "kn-01",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 12671,
+      "confidence": 90,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಹೆಬ್ಬಾಳ ಪೊಲೀಸ್‌ ಠಾಣೆ\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 08.03.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ಅನನ್ಯ ಗೌಡ. ನನಗೆ 15 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ರಮೇಶ್‌ ಗೌಡ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು ಸುನೀತಾ ಗೌಡ.\n\nನಾನು ಸರ್ಕಾರಿ ಪ್ರೌಢ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ವಿಳಾಸ: ನಂ. 14, 2ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಜಯನಗರ, ಬೆಂಗಳೂರು - 560041.\n\n5 ಮಾರ್ಚ್‌ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 ಗಂಟಿಗೆ ನಾನು ಹೆಬ್ಬಾಳದಲ್ಲಿ ಬಸ್‌ ನಿಲ್ನಾಣದ ಬಳಿ\nಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟಿ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ\nಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 30\nವರ್ಷದವನು, ಎತ್ತರವಾಗಿದ್ದ, ಗಡ್ಡ ಇತ್ತು ಮತ್ತು ಕೆಂಪು 690 ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ\nಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಅನನ್ಯ ಗೌಡ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": false,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.937,
+      "low_confidence": [],
+      "wrong": {
+        "incident.place": {
+          "want": "ಬಸ್ ನಿಲ್ದಾಣ",
+          "got": "ಬಸ್ ನಿಲ್ನಾಣ"
+        }
+      }
+    },
+    {
+      "id": "kn-01",
+      "lang": "kn",
+      "condition": "phone photo",
+      "ms": 11527,
+      "confidence": 91,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "=  |\n\nಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಹೆಬ್ಬಾಳ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 08.03.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ಅನನ್ಯ ಗೌಡ. ನನಗೆ 15 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ರಮೇಶ್‌ ಗೌಡ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು ಸುನೀತಾ ಗೌಡ.\n\nನಾನು ಸರ್ಕಾರಿ ಪ್ರೌಢ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ವಿಳಾಸ: FO. 14, 2ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಜಯನಗರ, ಬೆಂಗಳೂರು - 560041.\n\n5 ಮಾರ್ಚ್‌ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 ಗಂಟಿಗೆ ನಾನು ಹೆಬ್ಬಾಳದಲ್ಲಿ ಬಸ್‌ ನಿಲ್ದಾಣದ ಬಳಿ\nಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ\nಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 30\nವರ್ಷದವನು, ಎತ್ತರವಾಗಿದ್ದ, ಗಡ್ಡ ಇತ್ತು ಮತ್ತು ಕೆಂಪು ಅ೦ಗಿ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ\nಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಅನನ್ಯ ಗೌಡ                                                                                                                    5",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.94,
+      "low_confidence": [
+        "accused",
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "kn-01",
+      "lang": "kn",
+      "condition": "PDF, 2 pages",
+      "ms": 12066,
+      "confidence": 91,
+      "rotated": [
+        0,
+        0
+      ],
+      "pages": 2,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಹೆಬ್ಬಾಳ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 08.03.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ಅನನ್ಯ ಗೌಡ. ನನಗೆ 15 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ರಮೇಶ್‌ ಗೌಡ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು\nಸುನೀತಾ ಗೌಡ.\n\nನಾನು ಸರ್ಕಾರಿ ಪ್ರೌಢ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ವಿಳಾಸ: SO. 14, 2ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಜಯನಗರ, ಬೆಂಗಳೂರು -\n೨60041.\n\n5 ಮಾರ್ಚ್‌ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 ಗಂಟಿಗೆ ನಾನು ಹೆಬ್ಬಾಳದಲ್ಲಿ\nಬಸ್‌ ನಿಲ್ದಾಣದ ಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ.\nಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ.\nನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 30\nವರ್ಷದವನು, ಎತ್ತರವಾಗಿದ್ದ, ಗಡ್ಡ ಇತ್ತು ಮತ್ತು ಕೆಂಪು ಅ೦ಗಿ ಧರಿಸಿದ್ದ.\nನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ\nತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕೆಂದು\nಖಿನಂತಿ.\n\nಇ೦ತಿ ವಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಅನನ್ಯ ಗೌಡ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": false,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.94,
+      "low_confidence": [
+        "father_name",
+        "mother_name",
+        "name"
+      ],
+      "wrong": {
+        "pincode": {
+          "want": "560041",
+          "got": "260041"
+        }
+      }
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 10787,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nMalleshwaram Police Station,\n\nBengaluru.\n\nDate: 16.02.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nI, Priya Nair, aged 17, am writing to report what happened to me.\n\nMy father's name is Suresh Nair and my mother's name is Geetha Nair.\n\nI am a student of National Public School.\n\nMy address is House No. 7, Sth Cross, Malleshwaram, Bengaluru 560003.\n\nOn February 14, 2026, when I was at the tuition centre in Malleshwaram, a man came close to me\nand touched me. He said dirty things to me and tried to pull my hand. I shouted and he ran away.\nThe accused is around 40 years old, short and bald, in a blue uniform. I was very scared and told\nmy family the same night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nPriya Nair",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.998,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "condition": "rotated 90°",
+      "ms": 88637,
+      "confidence": 95,
+      "rotated": [
+        270
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nMalleshwaram Police Station,\n\nBengaluru.\n\nDate: 16.02.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\n1, Priya Nair, aged 17, am writing to report what happened to me.\n\nMy father's name is Suresh Nair and my mother's name is Geetha Nair.\n\nI am a student of National Public School.\n\nMy address is House No. 7, 5th Cross, Malleshwaram, Bengaluru 560003.\n\nOn February 14, 2026, when I was at the tuition centre in Malleshwaram, a man came close to me\nand touched me. He said dirty things to me and tried to pull my hand. I shouted and he ran away.\nThe accused is around 40 years old, short and bald, in a blue uniform. I was very scared and told\nmy family the same night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nPriya Nair",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.998,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-02",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 21067,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nजनकपुरी थाना,\n\nदिल्ली\n\nदिनांक: १६.०२.२०२६\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमैं प्रिया शर्मा, उम्र १७ साल, आपको यह शिकायत लिख रही हूँ।\n\nमेरे पिता सुरेश शर्मा और मेरी माँ कमला शर्म हैं।\n\nमैं राजकीय कन्या इंटर कॉलेज की छात्रा हूँ।\n\nमैं मकान नंबर ४५, ब्लॉक सी, जनकपुरी, दिल्‍ली में रहती हूँ। पिन कोड ११००५८।\n\n१४-०२-२०२६ को जब मैं जनकपुरी में कोचिंग सेंटर के पास थी, एक आदमी मेरे पास आया और मुझे छूआ।\nउसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया। आरोपी\nकरीब 40 साल का, नाटा और गंजा, नीली वर्दी में है। मैं बहुत डर गई थी और उसी रात मैंने अपने परिवार\nको बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nप्रिया शर्मा",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": false,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.996,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {
+        "mother_name": {
+          "want": "कमला शर्मा",
+          "got": "कमला शर्म"
+        }
+      }
+    },
+    {
+      "id": "hi-02",
+      "lang": "hi",
+      "condition": "rotated 90°",
+      "ms": 45632,
+      "confidence": 92,
+      "rotated": [
+        270
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nजनकपुरी थाना,\n\nदिल्ली\n\nदिनांक: १६.०२.२०२६\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमैं प्रिया शर्मा, उम्र १७ साल, आपको यह शिकायत लिख रही हूँ।\n\nमेरे पिता सुरेश शर्मा और मेरी माँ कमला शर्म हैं।\n\nमैं राजकीय कन्या इंटर कॉलेज की छात्रा हूँ।\n\nमैं मकान नंबर ४५, ब्लॉक सी, जनकपुरी, दिल्‍ली में रहती हूँ। पिन कोड ११००५८।\n\n१४-०२-२०२६ को जब मैं जनकपुरी में कोचिंग सेंटर के पास थी, एक आदमी मेरे पास आया और मुझे छूआ।\nउसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया। आरोपी\nकरीब 40 साल का, नाटा और गंजा, नीली वर्दी में है। मैं बहुत डर गई थी और उसी रात मैंने अपने परिवार\nको बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nप्रिया शर्मा",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": false,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.996,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {
+        "mother_name": {
+          "want": "कमला शर्मा",
+          "got": "कमला शर्म"
+        }
+      }
+    },
+    {
+      "id": "kn-02",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 20372,
+      "confidence": 86,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಮಲ್ಲೇಶ್ಚರಂ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: ೧೬.೦೨.೨೦೨೬\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನಾನು ಸ್ಪಂದನಾ ಹೆಗಡೆ, ವಯಸ್ಸು ೧೬ ವರ್ಷ, ಈ ದೂರು ಬರೆಯುತ್ತಿದ್ದೆನೆ.\n\nನನ್ನ ತಂದೆ ಸುರೇಶ್‌ ಹೆಗಡೆ, ತಾಯಿ ಗೀತಾ ಹೆಗಡೆ.\n\nನಾನು ಕೇಂದ್ರೀಯ ವಿದ್ಯಾಲಯದಲ್ಲಿ ೯ನೇ ತರಗತಿಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನಾನು JO. ೭, ೫ನೇ ಅಡ್ಡ ರಸ್ತೆ, ಮಲ್ಲೇಶ್ಚರಂ, ಬೆಂಗಳೂರು ಇಲ್ಲಿ ವಾಸವಾಗಿದ್ದೇನೆ. ಪಿನ್‌ ಕೋಡ್‌\n೫೬೦೦೦೩.\n\n೧೪/೦೨/೨೦೨೬ ರಂದು ನಾನು ಮಲ್ಲೇಶ್ವರಂನಲ್ಲಿ ಟ್ಯೂಷನ್‌ ಕೇಂದ್ರದ ಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ\nನನ್ನ ಹತ್ತಿರ ಬಂದು ಮುಟ್ಟಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು\nಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆರೋಪಿ ಸುಮಾರು 40\nವರ್ಷದವನು, ಕುಳ್ಳಗಿದ್ದ, ಬೋಳು ತಲೆ ಮತ್ತು ನೀಲಿ ಸಮವಸ್ತ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ\nಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ವಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಸ್ಪಂದನಾ ಹೆಗಡೆ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": false,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.937,
+      "low_confidence": [
+        "address",
+        "name",
+        "school_or_workplace"
+      ],
+      "wrong": {
+        "address": {
+          "want": "ನಂ. 7, 5ನೇ ಅಡ್ಡ ರಸ್ತೆ, ಮಲ್ಲೇಶ್ವರಂ, ಬೆಂಗಳೂರು",
+          "got": "JO. 7, 5ನೇ ಅಡ್ಡ ರಸ್ತೆ, ಮಲ್ಲೇಶ್ಚರಂ, ಬೆಂಗಳೂರು"
+        }
+      }
+    },
+    {
+      "id": "kn-02",
+      "lang": "kn",
+      "condition": "rotated 90°",
+      "ms": 69097,
+      "confidence": 87,
+      "rotated": [
+        270
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಮಲ್ಲೇಶ್ಚರಂ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: ೧೬.೦೨.೨೦೨೬\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನಾನು ಸ್ಪಂದನಾ ಹೆಗಡೆ, ವಯಸ್ಸು ೧೬ ವರ್ಷ, ಈ ದೂರು ಬರೆಯುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ತಂದೆ ಸುರೇಶ್‌ ಹೆಗಡೆ, ತಾಯಿ ಗೀತಾ ಹೆಗಡೆ.\n\nನಾನು ಕೇಂದ್ರೀಯ ವಿದ್ಯಾಲಯದಲ್ಲಿ ೯ನೇ ತರಗತಿಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನಾನು JO. ೭, ೫ನೇ ಅಡ್ಡ ರಸ್ತೆ, ಮಲ್ಲೇಶ್ವರಂ, ಬೆಂಗಳೂರು ಇಲ್ಲಿ ವಾಸವಾಗಿದ್ದೇನೆ. ಪಿನ್‌ ಕೋಡ್‌\n೫೬೦೦೦೩.\n\n೧೪/೦೨/೨೦೨೬ ರಂದು ನಾನು ಮಲ್ಲೇಶ್ವರಂನಲ್ಲಿ ಟ್ಯೂಷನ್‌ ಕೇಂದ್ರದ ಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ\nನನ್ನ ಹತ್ತಿರ ಬಂದು ಮುಟ್ಟಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು\nಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆರೋಪಿ ಸುಮಾರು 40\nವರ್ಷದವನು, ಕುಳ್ಳಗಿದ್ದ, ಬೋಳು ತಲೆ ಮತ್ತು ನೀಲಿ ಸಮವಸ್ತ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ\nಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nB08 ವಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಸ್ಪಂದನಾ ಹೆಗಡೆ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.943,
+      "low_confidence": [
+        "address",
+        "age",
+        "incident.date",
+        "name",
+        "school_or_workplace"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 6672,
+      "confidence": 96,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nUpparpet Police Station,\n\nBengaluru.\n\nDate: 23.04.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Sneha Reddy. Age: 16 years.\n\nI am the daughter of Mahesh Reddy and Lata Reddy.\n\nI go to Kendriya Vidyalaya Hebbal.\n\nI am residing at Flat 302, Lake View Apartments, Hebbal, Bengaluru, PIN 560024.\n\nOn 21/04/2026 in the evening, near the metro station, Majestic, a man stopped me and harassed me.\nHe said dirty things to me and tried to pull my hand. I shouted and he ran away. He was a young\nman of about 25 with spectacles and a black bag. I was very scared and told my family the same\nnight.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nSneha Reddy",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "condition": "low light",
+      "ms": 6841,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "10,\n\nThe Station House Officer,\n\nUpparpet Police Station,\n\nBengaluru.\n\nDate: 23.04.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Sneha Reddy. Age: 16 years.\n\nI am the daughter of Mahesh Reddy and Lata Reddy.\n\nI go to Kendriya Vidyalaya Hebbal.\n\nI am residing at Flat 302, Lake View Apartments, Hebbal, Bengaluru, PIN 560024.\n\nOn 21/04/2026 in the evening, near the metro station, Majestic, a man stopped me and harassed me.\nHe said dirty things to me and tried to pull my hand. I shouted and he ran away. He was a young\nman of about 25 with spectacles and a black bag. I was very scared and told my family the same\nnight.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nSneha Reddy",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-03",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 7868,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nकरोल बाग थाना,\n\nदिल्ली\n\nदिनांक: 23.04.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम नेहा गुप्ता है। आयु: 14 ಕಕ್ಕ\n\nमैं मनोज गुप्ता और गीता गुप्ता की बेटी हूँ।\n\nमैं दिल्‍ली पब्लिक स्कूल में कक्षा 9 में पढ़ती हूँ।\n\nपता - मकान नंबर 8, देव नगर, करोल बाग, दिल्‍ली, पिन 1100051\n\n21 अप्रैल 2026 की शाम मेट्रो स्टेशन के पास, करोल बाग में, एक आदमी ने मुझे रोका और परेशान किया।\nउसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं fears तो वह भाग गया। वह व्यक्ति\nलगभग 25 साल का युवक, चश्मा लगाए और काला बैग लिए हुए था। मैं बहुत डर गई थी और उसी रात मैंने\nअपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nनेहा गुप्ता",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": false,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.977,
+      "low_confidence": [
+        "address",
+        "school_or_workplace"
+      ],
+      "wrong": {
+        "pincode": {
+          "want": "110005",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "hi-03",
+      "lang": "hi",
+      "condition": "low light",
+      "ms": 8146,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nकरोल बाग थाना,\n\nदिल्ली\n\nदिनांक: 23.04.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम नेहा गुप्ता ಕ| आयु: 14 वर्ष।\n\nमैं मनोज गुप्ता और गीता गुप्ता की बेटी हूँ।\n\nमें दिल्‍ली पब्लिक स्कूल में कक्षा 9 में पढ़ती हूँ।\n\nपता - मकान नंबर 8, देव नगर, करोल बाग, दिल्‍ली, पिन 1100051\n\n21 अप्रैल 2026 की शाम मेट्रो स्टेशन के पास, करोल बाग में, एक आदमी ने मुझे रोका और परेशान किया।\nउसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं fers तो वह भाग गया। वह व्यक्ति\nलगभग 25 साल का युवक, चश्मा लगाए और काला बैग लिए हुए था। मैं बहुत डर गई थी और उसी रात मैंने\nअपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nनेहा गुप्ता",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": false,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.979,
+      "low_confidence": [
+        "address",
+        "school_or_workplace"
+      ],
+      "wrong": {
+        "pincode": {
+          "want": "110005",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "kn-03",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 9908,
+      "confidence": 92,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಉಪ್ಪಾರಪೇಟಿ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 23.04.2026\n\nವಿಷಯ: ಲೈಲಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ರಶ್ಮಿ ಶೆಟ್ಟಿ, ನನ್ನ ವಯಸ್ಸು 14 ವರ್ಷ.\n\nನಾನು ಮಂಜುನಾಥ್‌ ಶೆಟ್ಟಿ ಮತ್ತು ಲತಾ ಶೆಟ್ಟಿ ಅವರ ಮಗಳು.\n\nನಾನು ಸಂತ ಜೋಸೆಫ್‌ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತೇನೆ.\n\nವಿಳಾಸ - ನಂ. 302, ಕೆರೆ ರಸ್ತೆ, ಹೆಬ್ಬಾಳ, ಬೆಂಗಳೂರು, ಪಿನ್‌ 560024.\n\nಏಪ್ರಿಲ್‌ 21, 2026 ರಂದು ಮೆಜಿಸ್ಟಿಕ್‌ನಲ್ಲಿ ಮೆಟ್ರೋ ನಿಲ್ದಾಣದ ಬಳಿ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ತಡೆದು\nಕಿರುಕುಳ ನೀಡಿದ. ಅವನು ನನಗೆ ಕಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು ಪುಯತ್ನಿಸಿದ.\nನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 25 ವರ್ಷದ ಯುವಕ, ಕನ್ನಡಕ\nಹಾಕಿದ್ದ ಮತ್ತು ಕಪ್ಪು ಚೀಲ ಹಿಡಿದಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ\nಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nರಶ್ಮಿ ಶೆಟ್ಟಿ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": false,
+        "accused": true
+      },
+      "account_similarity": 0.935,
+      "low_confidence": [],
+      "wrong": {
+        "incident.locality": {
+          "want": "ಮೆಜೆಸ್ಟಿಕ್",
+          "got": "ಮೆಜಿಸ್ಟಿಕ್"
+        }
+      }
+    },
+    {
+      "id": "kn-03",
+      "lang": "kn",
+      "condition": "low light",
+      "ms": 8707,
+      "confidence": 87,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಉಪ್ಪಾರಪೇಟೆ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 23.04.2026\n\nವಿಷಯ: ಲೈಲಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ರಶ್ಮಿ ಶೆಟ್ಟಿ, ನನ್ನ ವಯಸ್ಸು 14 ವರ್ಷ.\n\nನಾನು ಮಂಜುನಾಥ್‌ ಶೆಟ್ಟಿ ಮತ್ತು ಲತಾ ಶೆಟ್ಟಿ ಅವರ ಮಗಳು.\n\nನಾನು ಸಂತ ಜೋಸೆಫ್‌ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತೇನೆ.\n\nವಿಳಾಸ - ನಲ. 302, ಕರೆ ರಸ್ತೆ, ಹೆಬ್ಬಾಳ, ಬೆಂಗಳೂರು, ಹಿನ್‌ 560024.\n\nಏಪ್ರಿಲ್‌ 21, 2026 ರಂದು ಮೆಜೆಸ್ಟಿಕ್‌ನಲ್ಲಿ ಮೆಟ್ರೋ ನಿಲ್ದಾಣದ ಬಳಿ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ತಡೆದು\nಕಿರುಕುಳ ನೀಡಿದ. ಅವನು ನನಗೆ ಕಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ.\nನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 25 ವರ್ಷದ ಯುವಕ, ಕನ್ನಡಕ\nಹಾಕಿದ್ದ ಮತ್ತು ಕಪ್ಪು ಚೀಲ ಹಿಡಿದಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ\nಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇಂತಿ ವಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nರಶ್ಮಿ ಶೆಟ್ಟಿ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": false,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.937,
+      "low_confidence": [
+        "address",
+        "father_name",
+        "name"
+      ],
+      "wrong": {
+        "address": {
+          "want": "ನಂ. 302, ಕೆರೆ ರಸ್ತೆ, ಹೆಬ್ಬಾಳ, ಬೆಂಗಳೂರು",
+          "got": "ನಲ. 302, ಕರೆ ರಸ್ತೆ, ಹೆಬ್ಬಾಳ, ಬೆಂಗಳೂರು, ಹಿನ್"
+        }
+      }
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 5010,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nYeshwanthpur Police Station,\n\nBengaluru.\n\nDate: 02.02.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Meghana Gowda and I am 22 years old.\n\nMy father is Prakash Gowda and my mother is Radha Gowda.\n\nI work at Sri Sai Garments.\n\nI live at No. 21, Temple Street, Basavanagudi, Bengaluru - 560004.\n\nOn 30 January 2026, at about 6 pm, I was near the bus stop in Yeshwanthpur when a man started\nfollowing me. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The\nman was about 35 years old, thin, with a moustache and a white cap. I was very scared and told my\nfamily the same night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nMeghana Gowda",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "condition": "skewed 6°",
+      "ms": 7318,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nYeshwanthpur Police Station,\n\nBengaluru.\n\nDate: 02.02.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Meghana Gowda and I am 22 years old.\n\nMy father is Prakash Gowda and my mother is Radha Gowda.\n\n1 work at Sri Sai Garments.\n\n1 live at No. 21, Temple Street, Basavanagudi, Bengaluru - 560004.\n\nOn 30 January 2026, at about 6 pm, 1 was near the bus stop in Yeshwanthpur when a man started\nfollowing me. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The\nman was about 35 years old, thin, with a moustache and a white cap. I was very scared and told my\nfamily the same night.\n\n] request you to register my complaint and take strict action.\n\nYours faithfully,\n\nMeghana Gowda",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.996,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-04",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 8913,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nमयूर विहार थाना,\n\nदिल्ली\n\nदिनांक: 02.02.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम पूनम यादव है और मेरी उम्र 21 वर्ष है।\n\nमेरे पिता का नाम रामपाल यादव है और माता का नाम शांति यादव है।\n\nमैं श्रीराम गारमेंट्स में काम करती हूँ।\n\nमेरा पता: मकान नंबर 23, Gide 2, मयूर विहार, दिल्‍ली - 110091 है।\n\nदिनांक 30 जनवरी 2026 को शाम लगभग 6 बजे मैं मयूर विहार में बाज़ार के पास थी, तभी एक आदमी मेरा\nपीछा करने लगा। उसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं farang तो वह भाग\nगया। वह आदमी करीब 35 साल का, दुबला, मूँछों वाला और सफ़ेद टोपी पहने हुए था। मैं बहुत डर गई थी\nऔर उसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nपूनम यादव",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.979,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "hi-04",
+      "lang": "hi",
+      "condition": "skewed 6°",
+      "ms": 8741,
+      "confidence": 94,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nमयूर विहार थाना,\n\nदिल्ली\n\nदिनांक: 02.02.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम पूनम यादव है और मेरी उम्र 21 वर्ष है।\n\nमेरे पिता का नाम रामपाल यादव है और माता का नाम शांति यादव है।\n\nमैं श्रीराम गारमेंट्स में काम करती हूँ।\n\nमेरा पता; मकान नंबर 23, पॉकेट 2, मयूर विहार, दिल्‍ली - 110091 ಕ|\n\nदिनांक 30 जनवरी 2026 को शाम लगभग 6 बजे मैं मयूर विहार में बाज़ार के पास थी, तभी एक आदमी मेरा\nपीछा करने लगा। उसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं frees तो वह भाग\nगया। वह आदमी करीब 35 साल का, दुबला, मूँछों वाला और सफ़ेद टोपी पहने हुए था। मैं बहुत डर गई थी\nऔर उसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nपूनम यादव",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.982,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "kn-04",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 13595,
+      "confidence": 89,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಯಶವಂತಪುರ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 02.02.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ದೀಪಾ ನಾಯಕ್‌. ನನಗೆ 20 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ಪ್ರಕಾಶ್‌ ನಾಯಕ್‌ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು ರಾಧಾ ನಾಯಕ್‌.\n\nನಾನು ಶ್ರೀ ಸಾಯಿ ಗಾರ್ಮೆಂಟ್ಸ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ವಿಳಾಸ: ನಂ. 21, ದೇವಸ್ಥಾನ ಬೀದಿ, ಬಸವನಗುಡಿ, ಬೆಂಗಳೂರು - 560004.\n\n30 ಜನವರಿ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 ಗಂಟಿಗೆ ನಾನು ಯಶವಂತಪುರದಲ್ಲಿ ಮಾರುಕಟ್ಟೆಯ\nಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ\nಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು\n35 ವರ್ಷದವನು, ತೆಳ್ಳಗಿದ್ದ, ಮೀಸೆ ಇತ್ತು ಮತ್ತು ಬಿಳಿ ಟೋಪಿ ಹಾಕಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ\nಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nದೀಪಾ ನಾಯಕ್‌",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.946,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "kn-04",
+      "lang": "kn",
+      "condition": "skewed 6°",
+      "ms": 14211,
+      "confidence": 90,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಯಶವಂತಪುರ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 02.02.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ದೀಪಾ ನಾಯಕ್‌. ನನಗೆ 20 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ಪ್ರಕಾಶ್‌ ನಾಯಕ್‌ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು ರಾಧಾ ನಾಯಕ್‌.\n\nನಾನು ಶ್ರೀ ಸಾಯಿ ಗಾರ್ಮೆಂಟ್ಸ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ವಿಳಾಸ: ನಂ. 21, ದೇವಸ್ಥಾನ ಬೀದಿ, ಬಸವನಗುಡಿ, ಬೆಂಗಳೂರು - 560004.\n\n30 ಜನವರಿ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 ಗಂಟಿಗೆ ನಾನು ಯಶವಂತಪುರದಲ್ಲಿ ಮಾರುಕಟ್ಟೆಯ\nಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ\nಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು\n35 ವರ್ಷದವನು, ತೆಳ್ಳಗಿದ್ದ, ಮೀಸೆ ಇತ್ತು ಮತ್ತು ಬಿಳಿ ಟೋಪಿ ಹಾಕಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ\nಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nದೀಪಾ ನಾಯಕ್‌",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.948,
+      "low_confidence": [
+        "incident.locality"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 6589,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nJayanagar Police Station,\n\nBengaluru.\n\nDate: 04.05.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nI, Divya Menon, aged 14, am writing to report what happened to me.\n\nMy father's name is Ganesh Menon and my mother's name is Shobha Menon.\n\nI am a student of Govt. Girls High School.\n\nMy address is No. 9, 3rd Cross, Rajajinagar, Bengaluru 560010.\n\nOn May 2, 2026, when I was at the park in Jayanagar, a man came close to me and touched me. He\nsaid dirty things to me and tried to pull my hand. I shouted and he ran away. The accused is around\n50 years old, heavy, wearing a grey safari suit. I was very scared and told my family the same\nnight.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nDivya Menon",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "condition": "handwriting-style",
+      "ms": 16384,
+      "confidence": 68,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nJoayoanagonr Police Station\n\nBengal.\n\nDate: 04.05.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nI, Divya Menon , aged 14, am writing to report what happened +o\nme.\n\nMy father's nome is Ganesh Menon and my mother's nome is Shobha\nMenon.\n\n! am a gfudent of Govt. Girls High School.\n\nMy address 0% No. 9, 3rd Cross, Rajajinagar, Bengaluru 560010.\n\nOn May 2, 2026, when | was at the park in Jayanagor, दर. man came\ncose to me and touched me. He said dirty things to me and tried +o\npull my hand. | ghouted ang, he rom away. The acecnsed (x around\n50 years old, heavy, wearing a grey safari suit. | was wery scored\nand told wy family Hie some night.\n\n| request you to 160% my complaint and take Strict action .\n\nYours foitifully,\n\nDivya Menon",
+      "fields": {
+        "name": false,
+        "age": true,
+        "father_name": false,
+        "mother_name": false,
+        "school_or_workplace": true,
+        "address": false,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": false,
+        "incident.locality": false,
+        "accused": false
+      },
+      "account_similarity": 0.88,
+      "low_confidence": [
+        "incident.date",
+        "incident.pincode",
+        "pincode",
+        "school_or_workplace"
+      ],
+      "wrong": {
+        "name": {
+          "want": "Divya Menon",
+          "got": null
+        },
+        "father_name": {
+          "want": "Ganesh Menon",
+          "got": null
+        },
+        "mother_name": {
+          "want": "Shobha Menon",
+          "got": null
+        },
+        "address": {
+          "want": "No. 9, 3rd Cross, Rajajinagar, Bengaluru",
+          "got": null
+        },
+        "incident.place": {
+          "want": "park",
+          "got": null
+        },
+        "incident.locality": {
+          "want": "Jayanagar",
+          "got": null
+        },
+        "accused": {
+          "want": "around 50 years old, heavy, wearing a grey safari suit",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "hi-05",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 9117,
+      "confidence": 92,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nरोहिणी थाना,\n\nदिल्ली\n\nदिनांक: ०४.०५.२०२६\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमैं रीना कुमारी, उम्र १६ साल, आपको यह शिकायत लिख रही हूँ।\n\nमेरे पिता विनोद कुमार और मेरी माँ मीना देवी हैं।\n\nमैं केंद्रीय विद्यालय की छात्रा हूँ।\n\nमैं मकान नंबर १०१, सेक्टर ७, रोहिणी, दिल्‍ली में रहती हूँ। पिन कोड ११००८५।\n\n०२-०५-२०२६ को जब मैं रोहिणी में पार्क के पास थी, एक आदमी मेरे पास आया और मुझे ಪ್ರತಿ उसने\nमुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्‍्लाई तो वह भाग गया। आरोपी लगभग 50\nसाल का, भारी शरीर वाला, स्लेटी सफ़ारी सूट में है। मैं बहुत डर गई थी और उसी रात मैंने अपने परिवार को\nबताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nरीना कुमारी",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.989,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "hi-05",
+      "lang": "hi",
+      "condition": "handwriting-style",
+      "ms": 8869,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nरोहिणी थाना,\n\nदिल्ली\n\nदिनांक: ०४.०५.२०२६\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमैं रीना कुमारी, उम्र १६ साल, आपको यह शिकायत लिख रही हूँ।\n\nमेरे पिता विनोद कुमार और मेरी माँ मीना देवी हैं।\n\nमैं केंद्रीय विद्यालय की छात्रा हूँ।\n\nमैं मकान नंबर १०१, सेक्टर ७, रोहिणी, दिल्‍ली में रहती ಕೆ! पिन कोड ११००८५।\n\n०२-०५-२०२६ को जब मैं रोहिणी में पार्क के पास थी, एक आदमी मेरे पास आया और मुझे छुआ। उसने\nमुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं Ricard तो वह भाग गया। आरोपी लगभग 50\nसाल का, भारी शरीर वाला, ಹರೆ सफ़ारी सूट में है। मैं बहुत डर गई थी और उसी रात मैंने अपने परिवार को\nबताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nरीना कुमारी",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.97,
+      "low_confidence": [
+        "accused"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "kn-05",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 10634,
+      "confidence": 90,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಜಯನಗರ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: ೦೪.೦೫.೨೦೨೬\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನಾನು ಪಲ್ಲವಿ ರಾವ್‌, ವಯಸ್ಸು ೧೭ ವರ್ಷ, ಈ ದೂರು ಬರೆಯುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ತಂದೆ ಗಣೇಶ್‌ ರಾವ್‌, ತಾಯಿ ಶೋಭಾ ರಾವ್‌.\n\nನಾನು ವಿಜಯ ಕಾಲೇಜಿನಲ್ಲಿ ೯ನೇ ತರಗತಿಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನಾನು JO. ೯, ೩ನೇ ಅಡ್ಡ ರಸ್ತೆ, ರಾಜಾಜಿನಗರ, ಬೆಂಗಳೂರು ಇಲ್ಲಿ ವಾಸವಾಗಿದ್ದೇನೆ. ಪಿನ್‌ ಕೋಡ್‌\n೫೬೦೦೧೦.\n\n೦೨/೦೫/೨೦೨೬ ರಂದು ನಾನು ಜಯನಗರದಲ್ಲಿ ಉದ್ಯಾನವನದ ಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನ\nಹತ್ತಿರ ಬಂದು ಮುಟ್ಟಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು\nಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆರೋಪಿ ಸುಮಾರು 50\nವರ್ಷದವನು, ದಪ್ಪಗಿದ್ದ, ಬೂದು ಬಣ್ಣದ ಸಫಾರಿ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು\nಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nB08 ವಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಪಲ್ಲವಿ ರಾವ್‌",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.945,
+      "low_confidence": [
+        "address",
+        "name"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "kn-05",
+      "lang": "kn",
+      "condition": "handwriting-style",
+      "ms": 9979,
+      "confidence": 89,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಜಯನಗರ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: ೦೪.೦೫.೨೦೨೬\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನಾನು ಪಲ್ಲವಿ ರಾವ್‌, ವಯಸ್ಸು ೧೭ ವರ್ಷ, ಈ ದೂರು ಬರೆಯುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ತಂದೆ ಗಣೇಶ್‌ ರಾವ್‌, ತಾಯಿ ಶೋಭಾ ರಾವ್‌.\n\nನಾನು ವಿಜಯ ಕಾಲೇಜಿನಲ್ಲಿ ೯ನೇ ತರಗತಿಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನಾನು ನಂ. ೯, ೩ನೇ ಅಡ್ಡ ರಸ್ತೆ, ರಾಜಾಜಿನಗರ, ಬೆಂಗಳೂರು ಇಲ್ಲಿ ವಾಸವಾಗಿದ್ದೇನೆ. ಪಿನ್‌ ಕೋಡ್‌\n೫೬೦೦೧೦.\n\n೦೨/೦೫/೨೦೨೬ ರಂದು ನಾನು ಜಯನಗರದಲ್ಲಿ ಉದ್ಯಾನವನದ ಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನ\nಹತ್ತಿರ ಬಂದು ಮುಟ್ಟಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು\nಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆರೋಪಿ ಸುಮಾರು 50\nವರ್ಷದವನು, ದಪ್ಪಗಿದ್ದ, ಬೂದು ಬಣ್ಣದ ಸಫಾರಿ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು\nಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ हे *ಗೊಳ್ಳಬೇಕೆಂದು ಖಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಪಲ್ಲವಿ ರಾವ್‌",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.94,
+      "low_confidence": [
+        "accused",
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 9562,
+      "confidence": 96,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nBasavanagudi Police Station,\n\nBengaluru.\n\nDate: 20.03.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Shruti Patil. Age: 19 years.\n\nI am the daughter of Venkatesh Patil and Usha Patil.\n\nI go to Vijaya College.\n\nI am residing at No. 45, 8th Main, Indiranagar, Bengaluru, PIN 560038.\n\nOn 18/03/2026 in the evening, near the temple, Basavanagudi, a man stopped me and harassed me.\nHe said dirty things to me and tried to pull my hand. I shouted and he ran away. He was about 20\nyears old, with long hair and a green jacket. I was very scared and told my family the same night.\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nShruti Patil",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "condition": "phone photo",
+      "ms": 12506,
+      "confidence": 94,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "| Fa\nE\nThe Station House Officer,\nBasavanagudi Police Station,\nBengaluru.\nDate: 20.03.2026\nSubject: Complaint of sexual harassment\nRespected Sir/Madam,\nMy name is Shruti Patil. Age: 19 years.\nI am the daughter of Venkatesh Patil and Usha Patil.\nI go to Vijaya College.\nIam residing at No. 45, 8th Main, Indiranagar, Bengaluru, PIN 560038.\nOn 18/03/2026 in the evening, near the temple, Basavanagudi, a man stopped me and harassed me.\nHe said dirty things to me and tried to pull my hand. I shouted and he ran away. He was about 20\nyears old, with long hair and a green jacket. I was very scared and told my family the same night.\nI request you to register my complaint and take strict action.\nYours faithfully,\nShruti Patil\nil\nJE\n|\na\n1\n11.1                                                                                                                                           ಹ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": false,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.998,
+      "low_confidence": [
+        "accused"
+      ],
+      "wrong": {
+        "address": {
+          "want": "No. 45, 8th Main, Indiranagar, Bengaluru",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "hi-06",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 8618,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nद्वारका थाना,\n\nदिल्ली\n\nदिनांक: 20.03.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम सीमा चौहान है। आयु: 19 वर्ष।\n\nमैं अशोक चौहान और ऊषा चौहान की बेटी हूँ।\n\nमैं हिंद्र कॉलेज में कक्षा 9 में पढ़ती हूँ।\n\nपता - फ्लैट 4, सेक्टर 10, द्वारका, दिल्‍ली, पिन 1100751\n\n18 मार्च 2026 की शाम मंदिर के पास, द्वारका में, एक आदमी ने मुझे रोका और परेशान किया। उसने मुझसे\nगंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया। वह व्यक्ति करीब 20 साल\nका, लंबे बालों वाला और हरी जैकेट पहने हुए था। मैं बहुत डर गई थी और उसी रात मैंने अपने परिवार को\nबताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nसीमा चौहान",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": false,
+        "address": true,
+        "pincode": false,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.994,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {
+        "school_or_workplace": {
+          "want": "हिंदू कॉलेज",
+          "got": "हिंद्र कॉलेज"
+        },
+        "pincode": {
+          "want": "110075",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "hi-06",
+      "lang": "hi",
+      "condition": "phone photo",
+      "ms": 11643,
+      "confidence": 92,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ನ  ಕೆ\nसेवा में,\nथाना प्रभारी महोदय,\nद्वारका थाना,\nदिल्ली\nदिनांक: 20.03.2026\nविषय: यौन उत्पीड़न की शिकायत\nमहोदय,\nमेरा नाम सीमा चौहान है। आयु: 19 वर्ष।\nमैं अशोक चौहान और ऊषा चौहान की बेटी हूँ।\nमैं fg कॉलेज में कक्षा 9 में पढ़ती हूँ।\nपता - फ्लैट 4, सेक्टर 10, द्वारका, दिल्‍ली, पिन 1100751\n18 मार्च 2026 की शाम मंदिर के पास, द्वारका में, एक आदमी ने मुझे रोका और परेशान किया। उसने मुझसे\nगंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया। वह व्यक्ति करीब 20 साल\nका, लंबे बालों वाला और हरी जैकेट पहने हुए था। मैं बहुत डर गई थी और उसी रात मैंने अपने परिवार को\nबताया।\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\nभवदीया,\nसीमा चौहान\n|  5",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": false,
+        "address": false,
+        "pincode": false,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.988,
+      "low_confidence": [
+        "school_or_workplace"
+      ],
+      "wrong": {
+        "school_or_workplace": {
+          "want": "हिंदू कॉलेज",
+          "got": "fg कॉलेज"
+        },
+        "address": {
+          "want": "फ्लैट 4, सेक्टर 10, द्वारका, दिल्ली",
+          "got": null
+        },
+        "pincode": {
+          "want": "110075",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "kn-06",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 10928,
+      "confidence": 88,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಕುವೆಂಪುನಗರ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಮೈಸೂರು.\n\nದಿನಾಂಕ: 20.03.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ಸುಮಾ ಪಾಟೀಲ್‌, ನನ್ನ ವಯಸ್ಸು 22 ವರ್ಷ.\n\nನಾನು ಬಸವರಾಜ್‌ ಪಾಟೀಲ್‌ ಮತ್ತು ಉಷಾ ಪಾಟೀಲ್‌ ಅವರ ಮಗಳು.\n\nನಾನು ಇನ್ನ್ಫೋಟಿಕ್‌ ಕಂಪನಿಯಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದೇನೆ.\n\nವಿಳಾಸ - JO. 45, 8ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಕುವೆಂಪುನಗರ, ಮೈಸೂರು, ಪಿನ್‌ 570023.\n\nಮಾರ್ಚ್‌ 18, 2026 ರಂದು ಕುವೆಂಪುನಗರದಲ್ಲಿ ದೇವಸ್ಥಾನದ ಬಳಿ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ತಡೆದು\nಕಿರುಕುಳ ನೀಡಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ.\nನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 20 ವರ್ಷದವನು, ಉದ್ದ\nಕೂದಲು ಮತ್ತು ಹಸಿರು ಜಾಕೆಟ್‌ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ\nಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಸುಮಾ ಪಾಟೀಲ್‌",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": false,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.936,
+      "low_confidence": [
+        "address",
+        "school_or_workplace"
+      ],
+      "wrong": {
+        "school_or_workplace": {
+          "want": "ಇನ್ಫೋಟೆಕ್ ಕಂಪನಿ",
+          "got": "ಇನ್ನ್ಫೋಟಿಕ್ ಕಂಪನಿ"
+        }
+      }
+    },
+    {
+      "id": "kn-06",
+      "lang": "kn",
+      "condition": "phone photo",
+      "ms": 12588,
+      "confidence": 92,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "i\nಈ\nಠಾಣಾಧಿಕಾರಿಗಳು,\nಕುವೆಂಪುನಗರ ಪೊಲೀಸ್‌ ಠಾಣೆ,\nಮೈಸೂರು.\nದಿನಾಂಕ: 20.03.2026\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\nಮಾನ್ಯರೇ,\nನನ್ನ ಹೆಸರು ಸುಮಾ ಪಾಟೀಲ್‌, ನನ್ನ ವಯಸ್ಸು 22 ವರ್ಷ.\nನಾನು ಬಸವರಾಜ್‌ ಪಾಟೀಲ್‌ ಮತ್ತು ಉಷಾ ಪಾಟೀಲ್‌ ಅವರ ಮಗಳು.\nನಾನು ಇನ್ಫೋಟೆಕ್‌ ಕಂಪನಿಯಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದೇನೆ.\nವಿಳಾಸ - ನಂ. 45, 8ನೇ ಮುಖ್ಯ ರಸ್ತೆ, ಕುವೆಂಪುನಗರ, ಮೈಸೂರು, ಪಿನ್‌ 570023.\nಮಾರ್ಚ್‌ 18, 2026 ರಂದು ಕುವೆಂಪುನಗರದಲ್ಲಿ ದೇವಸ್ಥಾನದ ಬಳಿ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ತಡೆದು\nಕಿರುಕುಳ ನೀಡಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು ಪುಯತ್ನಿಸಿದ.\nನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 20 ವರ್ಷದವನು, ಉದ್ದ\nಕೂದಲು ಮತ್ತು ಹಸಿರು ಜಾಕೆಟ್‌ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ\nಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\nಸುಮಾ ಪಾಟೀಲ್‌                                                                                                                ः\n|",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.939,
+      "low_confidence": [
+        "school_or_workplace"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 7015,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nRajajinagar Police Station,\n\nBengaluru.\n\nDate: 11.06.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Pooja Iyer and I am 24 years old.\n\nMy father is Mohan Iyer and my mother is Kamala Iyer.\n\nI work at Infotech Solutions Pvt Ltd.\n\nI live at No. 3, Church Road, Shivajinagar, Bengaluru - 560051.\n\nOn 9 June 2026, at about 6 pm, I was near the market in Rajajinagar when a man started following\nme. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The man was\nabout 45 years old, dark, with a scar on his left cheek. I was very scared and told my family the\nsame night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nPooja Iyer",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "condition": "rotated 90°",
+      "ms": 53580,
+      "confidence": 95,
+      "rotated": [
+        270
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nRajajinagar Police Station,\n\nBengaluru.\n\nDate: 11.06.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Pooja Iyer and I am 24 years old.\n\nMy father is Mohan Iyer and my mother is Kamala Iyer.\n\nI work at Infotech Solutions Pvt Ltd.\n\nI live at No. 3, Church Road, Shivajinagar, Bengaluru - 560051.\n\nOn 9 June 2026, at about 6 pm, I was near the market in Rajajinagar when a man started following\nme. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The man was\nabout 45 years old, dark, with a scar on his left cheek. I was very scared and told my family the\nsame night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nPooja Iyer",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-07",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 5316,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nसरोजिनी नगर थाना,\n\nदिल्ली\n\nदिनांक: 11.06.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम कविता सिंह है और मेरी उम्र 23 वर्ष है।\n\nमेरे पिता का नाम महेश सिंह है और माता का नाम सरोज सिंह है।\n\nमैं आर्यन टेक्नोलॉजी कंपनी में काम करती हूँ।\n\nमेरा पता: मकान नंबर 56, सरोजिनी नगर, दिल्‍ली - 110023 है।\n\nदिनांक 9 जून 2026 को शाम लगभग 6 बजे मैं सरोजिनी नगर में स्कूल गेट के पास थी, तभी एक आदमी\nमेरा पीछा करने लगा। उसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह\nभाग गया। वह आदमी लगभग 45 साल का, साँवला, बाएँ गाल पर निशान वाला था। मैं बहुत डर गई थी और\nउसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nकविता सिंह",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "hi-07",
+      "lang": "hi",
+      "condition": "rotated 90°",
+      "ms": 28095,
+      "confidence": 93,
+      "rotated": [
+        270
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nसरोजिनी नगर थाना,\n\nदिल्ली\n\nदिनांक: 11.06.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम कविता सिंह है और मेरी उम्र 23 वर्ष है।\n\nमेरे पिता का नाम महेश सिंह है और माता का नाम सरोज सिंह है।\n\nमैं आर्यन टेक्नोलॉजी कंपनी में काम करती हूँ।\n\nमेरा पता: मकान नंबर 56, सरोजिनी नगर, दिल्‍ली - 110023 ಕ|\n\nदिनांक 9 जून 2026 को शाम लगभग 6 बजे मैं सरोजिनी नगर में स्कूल गेट के पास थी, तभी एक आदमी\nमेरा पीछा करने लगा। उसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह\nभाग गया। वह आदमी लगभग 45 साल का, साँवला, बाएँ गाल पर निशान वाला था। मैं बहुत डर गई थी और\nउसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nकविता सिंह",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.996,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "kn-07",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 15404,
+      "confidence": 90,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nವಿಜಯನಗರ ಪೂಲೀಸ್‌ ಠಾಣೆ,\n\nಮೈಸೂರು.\n\nದಿನಾಂಕ: 11.06.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ಶ್ವೇತಾ ಕುಲಕರ್ಣಿ. ನನಗೆ 13 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ಶ್ರೀನಿವಾಸ್‌ ಕುಲಕರ್ಣಿ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು ಕಮಲಾ ಕುಲಕರ್ಣಿ.\nನಾನು ಸರ್ಕಾರಿ ಕನ್ನಡ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೆನೆ.\n\nನನ್ನ ವಿಳಾಸ: ನಂ. 3, ಚರ್ಚ್‌ ರಸ್ತೆ, ವಿಜಯನಗರ, ಮೈಸೂರು - 570017.\n\n9 ಜೂನ್‌ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 ಗಂಟಿಗೆ ನಾನು ವಿಜಯನಗರದಲ್ಲಿ ಗಂಥಾಲಯದ ಬಳಿ\nಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟಿ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ\nಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 45\nವರ್ಷದವನು, ಕಪ್ಪಗಿದ್ದ, ಎಡ ಕೆನ್ನೆಯ ಮೇಲೆ ಗಾಯದ ಗುರುತು ಇತ್ತು. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ\nಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಶ್ವೇತಾ ಕುಲಕರ್ಣಿ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": false,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.931,
+      "low_confidence": [],
+      "wrong": {
+        "incident.place": {
+          "want": "ಗ್ರಂಥಾಲಯ",
+          "got": "ಗಂಥಾಲಯ"
+        }
+      }
+    },
+    {
+      "id": "kn-07",
+      "lang": "kn",
+      "condition": "rotated 90°",
+      "ms": 72681,
+      "confidence": 91,
+      "rotated": [
+        270
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nವಿಜಯನಗರ ಪೂಲೀಸ್‌ ಠಾಣೆ,\n\nಮೈಸೂರು.\n\nದಿನಾಂಕ: 11.06.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ಶ್ವೇತಾ ಕುಲಕರ್ಣಿ. ನನಗೆ 13 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ಶ್ರೀನಿವಾಸ್‌ ಕುಲಕರ್ಣಿ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು ಕಮಲಾ ಕುಲಕರ್ಣಿ.\nನಾನು ಸರ್ಕಾರಿ ಕನ್ನಡ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೆನೆ.\n\nನನ್ನ ವಿಳಾಸ: ನಂ. 3, ಚರ್ಚ್‌ ರಸ್ತೆ, ವಿಜಯನಗರ, ಮೈಸೂರು - 570017.\n\n9 ಜೂನ್‌ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 1063 ನಾನು ವಿಜಯನಗರದಲ್ಲಿ ಗ್ರಂಲಥಾಲಯದ ಬಳಿ\nಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ\nಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 45\nವರ್ಷದವನು, ಕಪ್ಪಗಿದ್ದ, ಎಡ ಕೆನ್ನೆಯ ಮೇಲೆ ಗಾಯದ ಗುರುತು ಇತ್ತು. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ\nಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಶ್ವೇತಾ ಕುಲಕರ್ಣಿ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": false,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.927,
+      "low_confidence": [
+        "name"
+      ],
+      "wrong": {
+        "incident.place": {
+          "want": "ಗ್ರಂಥಾಲಯ",
+          "got": "ಗ್ರಂಲಥಾಲಯ"
+        }
+      }
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 6134,
+      "confidence": 96,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nShivajinagar Police Station,\n\nBengaluru.\n\nDate: 01.03.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nI, Lakshmi Hegde, aged 13, am writing to report what happened to me.\n\nMy father's name is Ravi Hegde and my mother's name is Saroja Hegde.\n\nI am a student of Little Flower Convent.\n\nMy address is No. 66, 1st Stage, BTM Layout, Bengaluru 560068.\n\nOn February 27, 2026, when I was at the school gate in Shivajinagar, a man came close to me and\ntouched me. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The\naccused is a man of about 28 on a black scooter, wearing a helmet. I was very scared and told my\nfamily the same night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nLakshmi Hegde",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "condition": "low light",
+      "ms": 7762,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "10,\n\nThe Station House Officer,\n\nShivajinagar Police Station,\n\nBengaluru.\n\nDate: 01.03.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nI, Lakshmi Hegde, aged 13, am writing to report what happened to me.\n\nMy father's name is Ravi Hegde and my mother's name is Saroja Hegde.\n\nI am a student of Little Flower Convent.\n\nMy address is No. 66, 1st Stage, BTM Layout, Bengaluru 560068.\n\nOn February 27, 2026, when I was at the school gate in Shivajinagar, a man came close to me and\ntouched me. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The\naccused is a man of about 28 on a black scooter, wearing a helmet. I was very scared and told my\nfamily the same night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nLakshmi Hegde",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-08",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 10409,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nपटेल नगर थाना,\n\nदिल्ली\n\nदिनांक: ०१.०३.२०२६\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमैं ज्योति मिश्रा, उम्र ಇ साल, आपको यह शिकायत लिख रही हूँ।\n\nमेरे पिता दिनेश मिश्रा और मेरी माँ रेखा मिश्रा हैं।\n\nमैं सर्वोदय कन्या विद्यालय की छात्रा हूँ।\n\nमैं मकान नंबर ಇ. पश्चिमी पटेल नगर, दिल्‍ली में रहती हूँ। पिन कोड ११०००८।\n\n२७-०२-२०२६ को जब मैं पटेल नगर में रेलवे स्टेशन के पास थी, एक आदमी मेरे पास आया और मुझे छुआ।\nउसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया। आरोपी\nकरीब 28 साल का, काले स्कूटर पर, हेलमेट पहने हुए है। मैं बहुत डर गई थी और उसी रात मैंने अपने\nपरिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nज्योति मिश्रा",
+      "fields": {
+        "name": true,
+        "age": false,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.995,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {
+        "age": {
+          "want": "13",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "hi-08",
+      "lang": "hi",
+      "condition": "low light",
+      "ms": 9375,
+      "confidence": 92,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nपटेल नगर थाना,\n\nदिल्ली\n\nदिनांक: ०१.०३.२०२६\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमैं ज्योति मिश्रा, उम्र १३ साल, आपको यह शिकायत लिख रही हूँ।\n\nमेरे पिता दिनेश मिश्रा और मेरी माँ रेखा मिश्रा हैं।\n\nमैं सर्वोदय कन्या विद्यालय की छात्रा हूँ।\n\nमैं मकान नंबर ९, पश्चिमी पटेल नगर, दिल्‍ली में रहती हूँ। पिन कोड ११०००८।\n\n२७-०२-२०२६ को जब मैं पटेल नगर में रेलवे स्टेशन के पास थी, एक आदमी मेरे पास आया और मुझे छुआ।\nउसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया। आरोपी\nकरीब 28 साल का, काले स्कूटर पर, हेलमेट पहने हुए है। मैं बहुत डर गई थी और उसी रात मैंने अपने\nपरिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nज्योति मिश्रा",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [
+        "address",
+        "incident.pincode",
+        "pincode"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "kn-08",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 13353,
+      "confidence": 87,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಬನಶಂ೦ಕರಿ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: ೦೧.೦೩.೨೦೨೬\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನಾನು ಭೂಮಿಕಾ ಭಟ್‌, ವಯಸ್ಸು ೧೮ ವರ್ಷ, ಈ ದೂರು ಬರೆಯುತ್ತಿದ್ದೆ:ೆ.\n\nನನ್ನ ತಂದೆ ನಾಗರಾಜ್‌ ಭಟ್‌, ತಾಯಿ ಸರೋಜಾ ಭಟ್‌\n\nನಾನು ಮಹಾರಾಣಿ ಕಾಲೇಜಿನಲ್ಲಿ ೯ನೇ ತರಗತಿಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನಾನು JO. ೬೬, ೧ನೇ BOI, ಬನಶಲಂಕರಿ, ಬೆಂಗಳೂರು ಇಲ್ಲಿ ವಾಸವಾಗಿದ್ದೆನೆ. ಪಿನ್‌ ಕೋಡ್‌\n೫೬೦೦೫೦.\n\n೨೭/೦೨/೨೦೨೬ ರಂದು ನಾನು ಬನಶಂಕರಿಯಲ್ಲಿ ರೈಲು ವಿಲ್ನಾಣದ ಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ\nನನ್ನ ಹತ್ತಿರ ಬಂದು ಮುಟ್ಟಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು\nಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆರೋಪಿ ಸುಮಾರು 28\nವರ್ಷದವನು, ಕಪ್ಪು ಸ್ಕೂಟರ್‌ನಲ್ಲಿ ಹೆಲ್ಮೆಟ್‌ ಹಾಕಿಕೊಂಡಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು\nಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ವಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಭೂಮಿಕಾ ಭಟ್‌",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": false,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": false,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.931,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {
+        "address": {
+          "want": "ನಂ. 66, 1ನೇ ಹಂತ, ಬನಶಂಕರಿ, ಬೆಂಗಳೂರು",
+          "got": "JO. 66, 1ನೇ BOI, ಬನಶಲಂಕರಿ, ಬೆಂಗಳೂರು"
+        },
+        "incident.place": {
+          "want": "ರೈಲು ನಿಲ್ದಾಣ",
+          "got": "ರೈಲು ವಿಲ್ನಾಣ"
+        }
+      }
+    },
+    {
+      "id": "kn-08",
+      "lang": "kn",
+      "condition": "low light",
+      "ms": 12282,
+      "confidence": 88,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಬನಶಂಕರಿ ಪೊಲೀಸ್‌ ಠಾಣೆ\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: ೦೧.೦೩.೨೦೨೬\n\nವಿಷಯ: ಲೈಲಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನಾನು ಭೂಮಿಕಾ ಭಟ್‌, ವಯಸ್ಸು ೧೮ ವರ್ಷ, ಈ ದೂರು ಬರೆಯುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ತಂದೆ ನಾಗರಾಜ್‌ ಭಟ್‌, ತಾಯಿ ಸರೋಜಾ ಭಟ್‌.\n\nನಾನು ಮಹಾರಾಣಿ ಕಾಲೇಜಿನಲ್ಲಿ ೯ನೇ ತರಗತಿಯಲ್ಲಿ ಓದುತ್ತಿದ್ದೇನೆ.\n\nನಾನು JO. ೬೬, ೧ನೇ BOI, ಬನಶಲಕರಿ, ಬೆಂಗಳೂರು ಇಲ್ಲಿ ವಾಸವಾಗಿದ್ದೇನೆ. ಪಿನ್‌ ಕೋಡ್‌\n೫೬೦೦೫೦.\n\n೨೭/೦೨/೨೦೨೬ ರಂದು ನಾನು ಬನಶಲಕರಿಯಲ್ಲಿ ರೈಲು ನಿಲ್ದಾಣದ ಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ\nನನ್ನ ಹತ್ತಿರ ಬಂದು ಮುಟ್ಟಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು\nಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆರೋಪಿ ಸುಮಾರು 28\nವರ್ಷದವನು, ಕಪ್ಪು ಸ್ಕೂಟರ್‌ನಲ್ಲಿ ಹೆಲ್ಮೆಟ್‌ ಹಾಕಿಕೂಂಡಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು\nಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಭೂಮಿಕಾ ಭಟ್‌",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": false,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": false,
+        "accused": true
+      },
+      "account_similarity": 0.935,
+      "low_confidence": [
+        "address",
+        "incident.locality"
+      ],
+      "wrong": {
+        "address": {
+          "want": "ನಂ. 66, 1ನೇ ಹಂತ, ಬನಶಂಕರಿ, ಬೆಂಗಳೂರು",
+          "got": "JO. 66, 1ನೇ BOI, ಬನಶಲಕರಿ, ಬೆಂಗಳೂರು"
+        },
+        "incident.locality": {
+          "want": "ಬನಶಂಕರಿ",
+          "got": "ಬನಶಲಕರಿ"
+        }
+      }
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 6281,
+      "confidence": 96,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nIndiranagar Police Station,\n\nBengaluru.\n\nDate: 06.04.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Rekha Shetty. Age: 16 years.\n\nI am the daughter of Anil Shetty and Vani Shetty.\n\nI go to Sacred Heart Girls High School.\n\nI am residing at No. 12, Gandhi Bazaar, Basavanagudi, Bengaluru, PIN 560004.\n\nOn 03/04/2026 in the evening, near the railway station, Indiranagar, a man stopped me and\nharassed me. He said dirty things to me and tried to pull my hand. I shouted and he ran away. He\nwas about 32 years old, fair, in a yellow T-shirt and jeans. I was very scared and told my family the\nsame night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nRekha Shetty",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "condition": "skewed 6°",
+      "ms": 8510,
+      "confidence": 95,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nIndiranagar Police Station,\n\nBengaluru.\n\nDate: 06.04.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Rekha Shetty. Age: 16 years.\n\nI am the daughter of Anil Shetty and Vani Shetty.\n\nI go to Sacred Heart Girls High School.\n\nI am residing at No. 12, Gandhi Bazaar, Basavanagudi, Bengaluru, PIN 560004.\n\nOn 03/04/2026 in the evening, near the railway station, Indiranagar, a man stopped me and\nharassed me. He said dirty things to me and tried to pull my hand. I shouted and he ran away. He\nwas about 32 years old, fair, in a yellow T-shirt and jeans. I was very scared and told my family the\nsame night.\n\n1 request you to register my complaint and take strict action.\n\nYours faithfully,\n\nRekha Shetty",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.998,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-09",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 7772,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nशाहदरा थाना,\n\nदिल्ली\n\nदिनांक: 06.04.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम आरती पांडे है। आयु: 18 वर्ष।\n\nमैं संजय पांडे और अनीता पांडे की बेटी हूँ।\n\nमैं ज्ञान भारती पब्लिक स्कूल में कक्षा 9 में पढ़ती हूँ।\n\nपता - मकान नंबर 31, भोलानाथ नगर, शाहदरा, दिल्‍ली, पिन 1100321\n\n3 अप्रैल 2026 की शाम मॉल के पास, शाहदरा में, एक आदमी ने मुझे रोका और परेशान किया। उसने\nमुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं fears तो वह भाग गया। वह व्यक्ति लगभग\n32 साल का, गोरा, पीली टी-शर्ट और जींस में था। मैं बहुत डर गई थी और उसी रात मैंने अपने परिवार को\nबताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nआरती पांडे",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": false,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.984,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {
+        "pincode": {
+          "want": "110032",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "hi-09",
+      "lang": "hi",
+      "condition": "skewed 6°",
+      "ms": 8126,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nशाहदरा थाना,\n\nदिल्ली\n\nदिनांक: 06.04.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम आरती पांडे है। आयु: 18 वर्ष।\n\nमैं संजय पांडे और अनीता पांडे की बेटी हूँ।\n\nमैं ज्ञान भारती पब्लिक स्कूल में कक्षा 9 में पढ़ती हूँ।\n\nपता - मकान नंबर 31, भोलानाथ नगर, शाहदरा, दिल्‍ली, पिन 1100321\n\n3 अप्रैल 2026 की शाम मॉल के पास, शाहदरा में, एक आदमी ने मुझे रोका और परेशान किया। उसने\nमुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया। वह व्यक्ति लगभग\n32 साल का, गोरा, पीली टी-शर्ट और जींस में था। मैं बहुत डर गई थी और उसी रात मैंने अपने परिवार को\nबताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nआरती पांडे",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": false,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.998,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {
+        "pincode": {
+          "want": "110032",
+          "got": null
+        }
+      }
+    },
+    {
+      "id": "kn-09",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 9131,
+      "confidence": 92,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಬಸವನಗುಡಿ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 06.04.2026\n\nವಿಷಯ: ಲೈಲಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ನಿಖಿತಾ ಜೋಶಿ, ನನ್ನ ವಯಸ್ಸು 16 ವರ್ಷ.\n\nನಾನು ಮೋಹನ್‌ ಜೋಶಿ ಮತ್ತು ವಾಣಿ ಜೋಶಿ ಅವರ ಮಗಳು.\n\nನಾನು ಸದ್ದಿದ್ಯಾ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತೇನೆ.\n\nವಿಳಾಸ - ನಂ. 12, ಗಾಂಧಿ ಬಜಾರ್‌, ಬಸವನಗುಡಿ, ಬೆಂಗಳೂರು, ಪಿನ್‌ 560004.\n\nಏಪ್ರಿಲ್‌ 3, 2026 ರಂದು ಬಸವನಗುಡಿಯಲ್ಲಿ ಆಸ್ಪತ್ರೆಯ ಬಳಿ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ತಡೆದು\nಕಿರುಕುಳ ನೀಡಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ.\nನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 32 ವರ್ಷದವನು, ಬೆಳ್ಳಗಿದ್ದ,\nಹಳದಿ ಟೀ ಶರ್ಟ್‌ ಮತ್ತು ಜೀನ್ಸ್‌ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ\nಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nನಿಖಿತಾ ಜೋಶಿ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": false,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.941,
+      "low_confidence": [],
+      "wrong": {
+        "school_or_workplace": {
+          "want": "ಸದ್ವಿದ್ಯಾ ಶಾಲೆ",
+          "got": "ಸದ್ದಿದ್ಯಾ ಶಾಲೆ"
+        }
+      }
+    },
+    {
+      "id": "kn-09",
+      "lang": "kn",
+      "condition": "skewed 6°",
+      "ms": 7366,
+      "confidence": 92,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nಬಸವನಗುಡಿ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 06.04.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ನಿಖಿತಾ ಜೋಶಿ, ನನ್ನ ವಯಸ್ಸು 16 ವರ್ಷ.\n\nನಾನು ಮೋಹನ್‌ ಜೋಶಿ ಮತ್ತು ವಾಣಿ ಜೋಶಿ ಅವರ ಮಗಳು.\n\nನಾನು ಸದ್ವಿದ್ಯಾ ಶಾಲೆಯಲ್ಲಿ ಓದುತ್ತೇನೆ.\n\nವಿಳಾಸ - ನಂ. 12, ಗಾಂಧಿ ಬಜಾರ್‌, ಬಸವನಗುಡಿ, ಬೆಂಗಳೂರು, ಪಿನ್‌ 560004.\n\nಏಪ್ರಿಲ್‌ 3, 2026 ರಂದು ಬಸವನಗುಡಿಯಲ್ಲಿ ಆಸ್ಪತ್ರೆಯ ಬಳಿ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ತಡೆದು\nಕಿರುಕುಳ ನೀಡಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ ಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ.\nನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು 32 ವರ್ಷದವನು, ಬೆಳ್ಳಗಿದ್ದ,\nಹಳದಿ ಟೀ ಶರ್ಟ್‌ ಮತ್ತು ಜೀನ್ಸ್‌ ಧರಿಸಿದ್ದ. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ ಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ\nಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nವಿಖಿತಾ ಜೋಶಿ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.945,
+      "low_confidence": [
+        "accused"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "condition": "printed",
+      "ms": 7581,
+      "confidence": 96,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nKoramangala Police Station,\n\nBengaluru.\n\nDate: 28.05.2026\n\nSubject: Complaint of sexual harassment\n\nRespected Sir/Madam,\n\nMy name is Nandini Joshi and I am 20 years old.\n\nMy father is Sunil Joshi and my mother is Asha Joshi.\n\nI study in Mount Carmel College.\n\nI live at No. 88, 4th Block, Koramangala, Bengaluru - 560034.\n\nOn 26 May 2026, at about 6 pm, I was near the shopping mall in Koramangala when a man started\nfollowing me. He said dirty things to me and tried to pull my hand. I shouted and he ran away. The\nman was around 38 years old, tall, with a grey beard and a brown bag. I was very scared and told\nmy family the same night.\n\nI request you to register my complaint and take strict action.\n\nYours faithfully,\n\nNandini Joshi",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 1,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "condition": "handwriting-style",
+      "ms": 17136,
+      "confidence": 72,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "To,\n\nThe Station House Officer,\n\nKoramangala Police Station ,\n\nBengaluru.\n\nDate: 28.05.2026\n\nSubject: Complaint of (೬.4 horassment\n\nRespected Sir/Madam,\n\nMy name % Nandini Joshi anol | pn 20 years old.\n\nMy father is Sunil Joshi and my mother 5s Agra Joshi.\n\n| study ೬ Mount Carmel College.\n\n| ಯ. at No. 88, 41% Block, Koramangala , Bengaluru - 560034.\n\nOn 26 May 2026, at about 6 pw, | was wear the shopping mall in\nKoramangala wien a pan started following me. He 5640 dirty things\nto me and tried to pull my hand. | ghouted ond he ron away. The\nman was around 38 Years plo, Tall, wit ಓ grey pearo 04.0 a brown\nbag. | was wery scored and told my family Hie some night.\n\n| request you to register my complaint ond 1016 frit action.\n\nYours foitifully,\n\nNandini Joshi",
+      "fields": {
+        "name": false,
+        "age": true,
+        "father_name": true,
+        "mother_name": false,
+        "school_or_workplace": true,
+        "address": false,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": false,
+        "incident.locality": false,
+        "accused": false
+      },
+      "account_similarity": 0.832,
+      "low_confidence": [
+        "accused",
+        "father_name"
+      ],
+      "wrong": {
+        "name": {
+          "want": "Nandini Joshi",
+          "got": null
+        },
+        "mother_name": {
+          "want": "Asha Joshi",
+          "got": null
+        },
+        "address": {
+          "want": "No. 88, 4th Block, Koramangala, Bengaluru",
+          "got": null
+        },
+        "incident.place": {
+          "want": "shopping mall",
+          "got": null
+        },
+        "incident.locality": {
+          "want": "Koramangala",
+          "got": null
+        },
+        "accused": {
+          "want": "around 38 years old, tall, with a grey beard and a brown bag",
+          "got": "around 38 Years plo, Tall, wit ಓ grey pearo 04.0 a brown bag"
+        }
+      }
+    },
+    {
+      "id": "hi-10",
+      "lang": "hi",
+      "condition": "printed",
+      "ms": 5718,
+      "confidence": 94,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nसाकेत थाना,\n\nदिल्ली\n\nदिनांक: 28.05.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम सोनम राठौर है और मेरी उम्र 16 वर्ष है।\n\nमेरे पिता का नाम प्रदीप राठौर है और माता का नाम ममता राठौर है।\n\nमैं दौलत राम कॉलेज में पढ़ती हूँ।\n\nमेरा पता: मकान नंबर 77, साकेत, दिल्‍ली - 110017 ಕ|\n\nदिनांक 26 मई 2026 को शाम लगभग 6 बजे मैं साकेत में अस्पताल के पास थी, तभी एक आदमी मेरा पीछा\nकरने लगा। उसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं चिल्लाई तो वह भाग गया।\nवह आदमी करीब 38 साल का, लंबा, सफ़ेद दाढ़ी वाला और भूरा बैग लिए हुए था। मैं बहुत डर गई थी और\nउसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nसोनम राठौर",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.996,
+      "low_confidence": [],
+      "wrong": {}
+    },
+    {
+      "id": "hi-10",
+      "lang": "hi",
+      "condition": "handwriting-style",
+      "ms": 5923,
+      "confidence": 93,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "सेवा में,\n\nथाना प्रभारी महोदय,\n\nसाकेत थाना,\n\nदिल्ली\n\nदिनांक: 28.05.2026\n\nविषय: यौन उत्पीड़न की शिकायत\n\nमहोदय,\n\nमेरा नाम सोनम राठौर है और मेरी उम्र 16 वर्ष है।\n\nमेरे पिता का नाम प्रदीप राठौर है और माता का नाम ममता राठौर है।\n\nमैं दौलत राम कॉलेज में पढ़ती ಕ್ಲೆ\n\nमेरा पता; मकान नंबर 77, साकेत, दिल्‍ली - 110017 ©\n\nदिनांक 26 मई 2026 को शाम लगभग 6 बजे मैं साकेत में अस्पताल के पास थी, तभी एक आदमी मेरा पीछा\nकरने लगा। उसने मुझसे गंदी बातें कीं और मेरा हाथ खींचने की कोशिश की। मैं Frees तो वह भाग mam)\nवह आदमी करीब 38 साल का, लंबा, सफ़ेद दाढ़ी वाला और भूरा बैग लिए हुए था। मैं बहुत डर गई थी और\nउसी रात मैंने अपने परिवार को बताया।\n\nकृपया मेरी शिकायत दर्ज करके कड़ी कार्रवाई करें।\n\nभवदीया,\n\nसोनम राठौर",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": false,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.966,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {
+        "address": {
+          "want": "मकान नंबर 77, साकेत, दिल्ली",
+          "got": "; मकान नंबर 77, साकेत, दिल्ली - 110017 ©"
+        }
+      }
+    },
+    {
+      "id": "kn-10",
+      "lang": "kn",
+      "condition": "printed",
+      "ms": 10222,
+      "confidence": 90,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nರಾಜಾಜಿನಗರ ಪೊಲೀಸ್‌ ಠಾಣೆ\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 28.05.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ಚೈತ್ರಾ ಮೂರ್ತಿ. ನನಗೆ 25 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ಕೃಷ್ಣ ಮೂರ್ತಿ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು ಆಶಾ ಮೂರ್ತಿ.\n\nನಾನು ಸುಮುಖ ಆಸ್ಪತ್ರೆಯಲ್ಲಿ ಕಲಸ ಮಾಡುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ವಿಳಾಸ: ನಂ. 88, 4ನೇ ಬ್ಲಾಕ್‌, ಯಶವಂತಪುರ, ಬೆಂಗಳೂರು - 560022.\n\n26 ಮೇ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 ಗಂಟಿಗೆ ನಾನು ರಾಜಾಜಿನಗರದಲ್ಲಿ ಸಿನಿಮಾ ಮಂದಿರದ\nಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ\nಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು\n38 ವರ್ಷದವನು, ಎತ್ತರವಾಗಿದ್ದ, ಬಿಳಿ ಗಡ್ನ ಮತ್ತು ಕಂದು ಚೀಲ ಇತ್ತು. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ\nಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೃಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಚೈತ್ರಾ ಮೂರ್ತಿ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.937,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {}
+    },
+    {
+      "id": "kn-10",
+      "lang": "kn",
+      "condition": "handwriting-style",
+      "ms": 9308,
+      "confidence": 90,
+      "rotated": [
+        0
+      ],
+      "pages": 1,
+      "text": "ಇವರಿಗೆ,\n\nಠಾಣಾಧಿಕಾರಿಗಳು,\n\nರಾಜಾಜಿನಗರ ಪೊಲೀಸ್‌ ಠಾಣೆ,\n\nಬೆಂಗಳೂರು.\n\nದಿನಾಂಕ: 28.05.2026\n\nವಿಷಯ: ಲೈಂಗಿಕ ಕಿರುಕುಳದ ಬಗ್ಗೆ ದೂರು\n\nಮಾನ್ಯರೇ,\n\nನನ್ನ ಹೆಸರು ಚೈತ್ರಾ ಮೂರ್ತಿ. ನನಗೆ 25 ವರ್ಷ.\n\nನನ್ನ ತಂದೆಯ ಹೆಸರು ಕೃಷ್ಣ ಮೂರ್ತಿ ಮತ್ತು ತಾಯಿಯ ಹೆಸರು ಆಶಾ ಮೂರ್ತಿ.\n\nನಾನು ಸುಮುಖ ಆಸ್ಪತ್ರೆಯಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತಿದ್ದೇನೆ.\n\nನನ್ನ ವಿಳಾಸ: ನಂ. 88, 4ನೇ ಬ್ಲಾಕ್‌, ಯಶವಂ೦ತಪುರ, ಬೆಂಗಳೂರು - 560022.\n\n26 ಮೇ 2026 ರಂದು ಸಂಜಿ ಸುಮಾರು 6 ಗಂಟೆಗೆ ನಾನು ರಾಜಾಜಿನಗರದಲ್ಲಿ ಸಿನಿಮಾ ಮಂದಿರದ\nಬಳಿ ಇದ್ದಾಗ ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದ. ಅವನು ನನಗೆ ಕೆಟ್ಟ ಮಾತುಗಳನ್ನಾಡಿ ನನ್ನ\nಕೈ ಎಳೆಯಲು ಪ್ರಯತ್ನಿಸಿದ. ನಾನು ಕೂಗಿಕೊಂಡಾಗ ಅವನು ಓಡಿಹೋದ. ಆ ವ್ಯಕ್ತಿ ಸುಮಾರು\n38 ವರ್ಷದವನು, ಎತ್ತರವಾಗಿದ್ದ, ಬಿಳಿ ಗಡ್ಡ ಮತ್ತು ಕಂದು ಚೀಲ ಇತ್ತು. ನಾನು ತುಂಬಾ ಹೆದರಿದ್ದೆ\nಮತ್ತು ಅದೇ ರಾತ್ರಿ ನನ್ನ ಮನೆಯವರಿಗೆ ತಿಳಿಸಿದೆ.\n\nದಯವಿಟ್ಟು ನನ್ನ ದೂರನ್ನು ದಾಖಲಿಸಿ ಕಠಿಣ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕೆಂದು ವಿನಂತಿ.\n\nಇ೦ತಿ ನಿಮ್ಮ ವಿಶ್ವಾಸಿ,\n\nಚೈತ್ರಾ ಮೂರ್ತಿ",
+      "fields": {
+        "name": true,
+        "age": true,
+        "father_name": true,
+        "mother_name": true,
+        "school_or_workplace": true,
+        "address": true,
+        "pincode": true,
+        "incident.date": true,
+        "incident.place": true,
+        "incident.locality": true,
+        "accused": true
+      },
+      "account_similarity": 0.942,
+      "low_confidence": [
+        "address"
+      ],
+      "wrong": {}
+    }
+  ]
+}

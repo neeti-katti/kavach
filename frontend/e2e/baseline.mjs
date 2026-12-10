@@ -3,6 +3,7 @@
 //   node e2e/baseline.mjs --no-build use the existing frontend/dist
 import { spawnSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PYTHON, assert, launchChrome, runChecks, sleep, startStack } from './harness.mjs'
 
@@ -15,7 +16,7 @@ const chrome = await launchChrome()
 let failed = 1
 try {
   const { base, api, login, survivor } = stack
-  const { evaluate, waitFor, openAs, typeText, send, on, setCamera, addPasskeyDevice } = chrome
+  const { evaluate, waitFor, openAs, typeText, send, on, setCamera, addPasskeyDevice, navigate, pdf } = chrome
   const kavitha = await login('kavitha.rao')
   const caseA = (await api('/police/cases', { token: kavitha })).data.find((c) => c.is_child).id
   const bodyText = 'document.body.innerText'
@@ -210,6 +211,32 @@ try {
       assert(!text.includes('Complaint, as police see it'), 'complaint shown before accepting')
       assert(text.toLowerCase().includes('handed-over requests'), 'running reveal clock not shown')
       return `view closed ${(closedIn / 1000).toFixed(1)} s after the transfer; reveal #${req.data.id} moved`
+    }],
+    ['A two-page PDF complaint dropped into the form fills the formatted report on this device', async () => {
+      const letter = `To,\nThe Station House Officer,\nHebbal Police Station, Bengaluru.\n\nDate: 08/03/2026\n\nRespected Sir/Madam,\n\n` +
+        `I, Ananya Gowda, aged 15, am writing this complaint. My father's name is Ramesh Gowda and my mother's name is Sunitha Gowda. ` +
+        `I study at Government High School, Jayanagar. I live at No. 14, 2nd Main Road, Jayanagar, Bengaluru - 560041.`
+      const page2 = `On March 5, 2026, at about 6 pm, I was standing near the bus stop in Hebbal when a man followed me. ` +
+        `The man was about 30 years old, tall, with a beard and a red shirt.\n\nYours faithfully,\nAnanya Gowda`
+      const html = `<!doctype html><meta charset="utf-8"><style>@page{size:A4;margin:25mm}pre{white-space:pre-wrap;font:15pt 'Times New Roman'}</style>` +
+        `<pre style="break-after:page">${letter}</pre><pre>${page2}</pre>`
+      await navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`, 300)
+      const file = join(tmpdir(), 'kavach-e2e-letter.pdf')
+      writeFileSync(file, await pdf())
+      await openAs(base, await survivor(), '/survivor/new')
+      await waitFor("!!document.querySelector('#f-scan')", 20_000, 'file input')
+      const { root } = await send('DOM.getDocument', {})
+      const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#f-scan' })
+      await send('DOM.setFileInputFiles', { nodeId, files: [file] })
+      await waitFor("(document.querySelector('#f-ocr')?.value || '').includes('Yours faithfully')", 180_000, 'both pages read')
+      const conf = await evaluate("document.querySelector('[data-ocr-confidence]')?.dataset.ocrConfidence")
+      assert(Number(conf) > 0 && (await evaluate(`${bodyText}.includes('2 pages, in order')`)), 'confidence or page count not shown')
+      await evaluate("document.querySelector('#f-ocr-ok').click()")
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Next').click()")
+      await waitFor("document.querySelector('#f-name')?.value === 'Ananya Gowda'", 20_000, 'name filled')
+      const got = await evaluate("({ age: document.querySelector('#f-age').value, father: document.querySelector('#f-father').value, pin: document.querySelector('#f-pincode').value, school: document.querySelector('#f-school').value })")
+      assert(got.age === '15' && got.father === 'Ramesh Gowda' && got.pin === '560041' && got.school.startsWith('Government High School'), `identity: ${JSON.stringify(got)}`)
+      return `read with ${conf}% confidence`
     }],
   ])
 } finally {

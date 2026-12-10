@@ -98,3 +98,7 @@ WEBAUTHN_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("WEBAUTHN_ORIG
 # Real providers (Twilio or MSG91) are not connected yet; see docs/configuration.md.
 SMS_PROVIDER = os.environ.get("SMS_PROVIDER", "demo" if DEMO_MODE else "").strip().lower()
 OTP_SENDS_PER_HOUR = _int("OTP_SENDS_PER_HOUR", 5, 5)  # per phone number: texts cost money and can be abused
+# Optional server reading of complaint pages (handwriting). Off unless both are set; the image goes to Google.
+OCR_PROVIDER = os.environ.get("OCR_PROVIDER", "").strip().lower()          # "google" or empty
+GOOGLE_VISION_API_KEY = os.environ.get("GOOGLE_VISION_API_KEY", "").strip()
+OCR_SERVER_PAGES_PER_HOUR = _int("OCR_SERVER_PAGES_PER_HOUR", 20, 20)

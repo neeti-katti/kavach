@@ -73,6 +73,7 @@ cd backend
 | `test_deadline.py` | 11 | accept deadline: one escalation and Cyber Cell alert, no survivor details, the queue, late accept, reassignment skipping officers who timed out, auto-reassign, concurrent sweeps, the background sweeper |
 | `test_transfer.py` | 14 | transfer: old officer locked out, open and pending reveals moved with their time left, new watermark, pre-accept view, expiry before accepting, sealed refusal, Cyber Cell transfer, handover record, survivor's page |
 | `test_passkeys.py` | 12 | passkey set-up, sign-in, user verification, wrong origin or person, counter going backwards, lost-device recovery, demo and honey accounts |
+| `test_scan_reading.py` | 15 | reading a complaint page in English, Hindi and Kannada into the formatted report (native digits, month names in three languages, letter header and closing, Kannada case endings), unclear-field flags from OCR confidence, a PDF original sealed and revealed, the optional Google reader (consent, rate limit, audit without content, failure) |
 | `test_accounts.py` | 14 | argon2id, staff invites, first security admin, text-message code limits, production seeding, keys from the environment |
 
 Browser checks (headless Chrome with a fake camera; builds the web app, then runs the API on the `kavach_test` database):
@@ -85,8 +86,9 @@ npm run test:e2e
 They cover the camera gate (blocked, then allowed), the simulated phone blanking the screen, the evidence it
 captures (a real still and clip from the test camera, played on the Cyber Cell's alert), the reveal reason box,
 the printed public copy (PDF text and metadata), the survivor screens in three languages, quick exit, and a staff
-invite from link to passkey set-up and sign-in, the supervisor's queue of cases not accepted in time, and a transfer
-while the old officer has a reveal open (her view closes; the new officer sees the handover banner).
+invite from link to passkey set-up and sign-in, the supervisor's queue of cases not accepted in time, a transfer
+while the old officer has a reveal open (her view closes; the new officer sees the handover banner), and a two-page
+PDF complaint dropped into the form, read on the device and filled into the formatted report.
 
 ## Deploy
 
@@ -127,7 +129,7 @@ Other officers and supervisors are listed on the sign-in screen under "Demo acco
 ## The 7-minute demo
 
 1. **Hook (30 s).** In December 2024 a police website leaked a survivor's FIR; the Madras High Court ordered ₹25 lakh compensation. Kavach makes that leak impossible.
-2. **Survivor files (1 min).** Sign in as the survivor and start a complaint. The first step asks for a photo of her written page: press "Sample page: ಕನ್ನಡ (demo)" (or upload `samples/complaint-hi.png`). The page is read on the device in Kannada, Hindi or English, the language is detected, and her name, age, father, school, incident date and place are filled in for her to check. Review: "What your officer will see" shows "Survivor A". Send. Press Esc to show quick exit.
+2. **Survivor files (1 min).** Sign in as the survivor and start a complaint. The first step asks for a photo, scan or PDF of her written page: press "Sample page: ಕನ್ನಡ (demo)" (or upload `samples/complaint-hi.png`). The page is read on the device in Kannada, Hindi or English, the language is detected, and her name, age, father, school, incident date and place are filled in for her to check. Review: "What your officer will see" shows "Survivor A". Send. Press Esc to show quick exit.
 3. **Allocation (30 s).** The new case goes straight to Insp. Kavitha Rao: a woman officer trained for child cases.
 4. **Officer (1 min).** Sign in as `kavitha.rao` and allow the camera: nothing loads until it is on. Open `KV-2026-BLR-0007`. Call survivor (masked). Request "Survivor's name" for "Record her statement": it opens for 60 seconds under a watermark. Hold a phone up to the screen (or press "Simulate a phone (demo)"): the screen blanks and the security monitor gets a camera alert. Start investigation, file the final report: the identity is sealed.
 5. **Public copy (1.5 min).** Choose "Public copy": name-only redaction scores 45 and is blocked; Kavach scores 0. Release, then "Print or save as PDF". Copy text out of the PDF: nothing identifying.
@@ -165,6 +167,60 @@ pipeline with the real camera.
 it, but only on a detection event, and the officer's camera panel says so. **A legal and policy sign-off (data
 protection, staff consent, retention) is needed before real use.**
 
+## Reading a complaint page
+
+The survivor can drop a photo, scan or PDF (PNG, JPEG, WebP or PDF, up to 5 MB and 10 pages) instead of typing.
+
+- **On the device, by default.** `frontend/src/ocr/readDocument.js` renders PDF pages with pdf.js, then for each page
+  resizes, converts to grey, stretches contrast, lifts dark photos and removes grain, and reads Kannada, Hindi and
+  English together with tesseract.js, turning the page upright if needed. Pages are joined in order. The page image
+  does not leave the browser for reading (the engine and language data still download from a public CDN).
+- **Confidence is shown.** The form shows how confident the reader was, warns when parts were unclear (handwriting
+  reads less well), and marks each filled field that came from unclear words: "This was unclear on your page."
+- **The formatted report is filled**, not just the form: name, age, father, mother, school or workplace, address,
+  pin, incident date, place and locality, the accused's description, and her account (the letter's body, without the
+  station's address, the letter date and the signature). The rules (`backend/app/extract.py`) read Devanagari and
+  Kannada digits, month names in all three languages (day-month and month-day), `dd/mm/yyyy`, Hindi school names and
+  Kannada relatives' names, and take Kannada case endings off ("ಹೆಬ್ಬಾಳದಲ್ಲಿ" -> "ಹೆಬ್ಬಾಳ").
+- **The original is still the record.** The photo, scan or PDF is sealed in the vault as before; officers open it only
+  through a 60-second watermarked reveal (PDF pages are drawn as pictures, with no viewer toolbar). The redaction
+  engine runs on the fields unchanged.
+- **Optional server reader, off by default.** With `OCR_PROVIDER=google` and `GOOGLE_VISION_API_KEY` set, the form
+  offers "Read it with Google Cloud Vision instead (better for handwriting)", labelled as sending the page image to
+  Google. It is used only when she ticks it; each use is audit-logged without content and rate-limited. Kavach keeps
+  nothing from that step.
+
+### OCR accuracy (synthetic evaluation)
+
+`node e2e/ocr-eval.mjs` (from `frontend/`) renders 30 synthetic letters (`e2e/ocr/letters.mjs`, 10 each in English,
+Hindi and Kannada, three phrasings, a third with Devanagari or Kannada digits) as images, each once printed and once
+under a hard condition (phone photo, rotated 90°, low light, skewed 6°, handwriting-style), plus one two-page PDF per
+language: 63 documents. Each is read in headless Chrome with the same reader the form uses, then filled by the
+server's rules and compared field by field (exact after normalising; address, school and accused count when word
+overlap is at least 80%). Results: `reports/ocr-eval.json`. The 90-complaint redaction set was not used.
+
+| | English | Hindi | Kannada | All |
+|---|---|---|---|---|
+| Printed (10 each) | 100% | 95% | 93% | 96% |
+| Hard conditions (10 each) | 87% | 94% | 96% | 92% |
+| Two-page PDF (1 each) | 100% | 100% | 91% | 97% |
+| **All 63 documents** | 94% | 94% | 94% | **94%** |
+
+Share of the 11 fields filled correctly. Per field over all documents: name 97%, age 98%, father 98%, mother 94%,
+school or workplace 94%, address 86%, pin 89%, incident date 100%, place 90%, locality 94%, accused 97%. Her account
+text matched 97% character by character. Reading took 4 to 10 s a printed page and up to 30 s for a rotated one on
+this laptop (two runs; slower when the machine was busy).
+
+Be careful with these numbers:
+- They are synthetic pages from known templates, and the rules were written with these phrasings in view (three
+  general OCR fixes were added after the first run: joiners in Kannada words, "1" read for "I", and a misread "ನಂ."
+  ending an address early). Real letters vary more; expect lower.
+- **Handwriting is weak.** English in a script font scored 41% of fields (reader confidence about 70, and the form
+  flags those fields). The Hindi and Kannada "handwriting-style" pages only jitter a printed font, because no
+  Devanagari or Kannada handwriting font is available here, so their high scores say nothing about real handwriting.
+  For real handwritten pages the Google reader is the better option, where a deployment allows it; it has not been
+  measured here (it needs a key and sends pages to Google).
+
 ## Measured
 
 `.venv\Scripts\python -m eval.evaluate` runs the redaction engine over 90 synthetic complaints (30 each in English,
@@ -185,7 +241,7 @@ backend/eval/      redaction evaluation on a held-out synthetic set
 backend/legacy/    planted honey credentials (deliberate)
 frontend/src/      React app: survivor, police, security portals; artwork in components/art.jsx
 reports/           phase reports (PDF), screenshots, report tooling
-samples/           synthetic complaint pages for OCR
+samples/           synthetic complaint pages for OCR (the OCR evaluation's letters are in frontend/e2e/ocr/)
 ```
 
 The database is Postgres (schema in `backend/alembic/versions/`). Production keys come from the environment; in demo
@@ -212,7 +268,8 @@ required. Sealed cases must be reopened first. In one transaction:
 - Detection is rule-based. When a survivor fills in the form, tagged details are caught; when she does not, names
   and places without recognisable patterns can slip through. Every copy is re-scored, medium risk goes to a supervisor,
   and Kavach never claims zero risk.
-- OCR runs in the browser but downloads its engine and language data from a public CDN; handwriting is weak.
+- OCR runs in the browser but downloads its engine and language data from a public CDN. Handwriting is weak (see
+  "OCR accuracy"); fields from unclear words are flagged for her to check. The Google reader is optional and unmeasured.
 - Calls are simulated. No SMS provider is connected yet: sign-in codes are shown on screen in demo mode, and outside
   demo mode survivors are sent to the helpline. No translation.
 - Device detection on real devices is not yet measured (see Measured). A phone shown for less than a second may be
