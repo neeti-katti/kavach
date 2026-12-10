@@ -5,7 +5,7 @@ Rule, in order:
   2. women officers first (all officers only if no woman is on duty)
   3. for a child survivor, officers trained for child cases first
   4. fewest open cases, then the one assigned longest ago
-An unaccepted case escalates to the supervisor after the accept window.
+An unaccepted case escalates to the supervisor after the accept window (sweeper.py).
 """
 from datetime import datetime, timedelta, timezone
 
@@ -23,11 +23,12 @@ def open_case_count(db: DB, officer_id: int) -> int:
     ).fetchone()[0]
 
 
-def choose_officer(db: DB, station_id: str, is_child: bool) -> tuple[dict | None, str]:
+def choose_officer(db: DB, station_id: str, is_child: bool, exclude: set[int] | None = None) -> tuple[dict | None, str]:
+    """`exclude`: officers who already let this case pass its accept deadline."""
     officers = [dict(r) for r in db.execute(
         "SELECT * FROM users WHERE role = 'officer' AND station_id = ? AND on_duty = 1 AND locked = 0 AND is_honey = 0",
         (station_id,),
-    )]
+    ) if r["id"] not in (exclude or set())]
     if not officers:
         return None, "No officer on duty at this station"
     reasons = []
@@ -70,13 +71,6 @@ def allocate(db: DB, case_id: str) -> dict | None:
 
 
 def check_escalations(db: DB) -> None:
-    """Escalate assigned cases nobody accepted in time. Runs whenever police screens load."""
-    now = now_iso()
-    rows = db.execute(
-        "SELECT id FROM cases WHERE status = 'assigned' AND accepted_at IS NULL AND escalated = 0 AND accept_by IS NOT NULL "
-        "AND accept_by < ? AND is_canary = 0",
-        (now,),
-    ).fetchall()
-    for r in rows:
-        db.execute("UPDATE cases SET escalated = 1, updated_at = ? WHERE id = ?", (now, r["id"]))
-        audit.log(db, "allocation_escalated", case_id=r["id"], detail="not accepted within the window")
+    """Escalate assigned cases nobody accepted in time. Runs whenever police screens load (see sweeper.py)."""
+    from .sweeper import sweep
+    sweep(db)

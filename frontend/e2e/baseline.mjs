@@ -149,6 +149,27 @@ try {
       await waitFor("location.pathname.startsWith('/police')", 15_000, 'signed in to the police area')
       assert(!(await evaluate(`${bodyText}.includes('Verification code')`)), 'a code box appeared')
     }],
+    ['Accept deadline: the overdue case is queued, the officer who missed it is not offered, reassigning clears it', async () => {
+      const caseB = (await api('/police/cases', { token: await login('meena.iyer') })).data.find((c) => !c.is_child).id
+      await openAs(base, await login('prakash.reddy'), '/police/allocation')
+      await waitFor(`${bodyText}.includes('Not accepted in time') && ${bodyText}.includes(${JSON.stringify(caseB)})`, 20_000, 'queue with case B')
+      await evaluate("[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Reassign').click()")
+      await waitFor("!!document.getElementById('rq-officer')")
+      const offered = await evaluate("[...document.getElementById('rq-officer').options].map((o) => o.text).join(' | ')")
+      assert(!offered.includes('Meena'), `Meena was offered: ${offered}`)
+      assert(offered.includes('Rohit'), `Rohit was not offered: ${offered}`)
+      await evaluate(`(() => { const el = document.getElementById('rq-officer');
+        const rohit = [...el.options].find((o) => o.text.includes('Rohit')).value;
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, rohit);
+        el.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+      await evaluate("document.getElementById('rq-reason').focus()")
+      await typeText('SI Meena Iyer did not accept in time', 4)
+      await evaluate("[...document.querySelectorAll('[role=dialog] button, button')].filter((b) => b.innerText.trim() === 'Reassign').pop().click()")
+      await waitFor(`!${bodyText}.includes('Not accepted in time')`, 15_000, 'queue cleared')
+      const alerts = (await api('/security/alerts', { token: await login('anita.desai') })).data
+      assert(alerts.some((a) => a.kind === 'not_accepted' && a.target === caseB), 'no "Case not accepted" alert')
+      return `${caseB} moved to SI Rohit Sharma`
+    }],
   ])
 } finally {
   await chrome.close()

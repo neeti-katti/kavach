@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Ban, Camera, Check, FileWarning, Fingerprint, KeyRound, Radar, Siren, Waves } from 'lucide-react'
+import { AlarmClock, Ban, Camera, Check, FileWarning, Fingerprint, KeyRound, Radar, Siren, Waves } from 'lucide-react'
 import { api } from '../../api'
 import { Button, EmptyState, StatusPill } from '../../components/ui'
 import { fmtTime } from '../police/common'
@@ -12,6 +12,7 @@ export const KIND = {
   rate_limit: { label: 'Request flood', icon: Waves },
   camera: { label: 'Camera guard', icon: Camera },
   passkey: { label: 'Passkey refused', icon: Fingerprint },
+  not_accepted: { label: 'Case not accepted', icon: AlarmClock },
 }
 export const SEVERITY = { critical: 'alert', high: 'danger', medium: 'warn', low: 'neutral' }
 

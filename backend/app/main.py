@@ -21,6 +21,7 @@ from .security import client_key, is_blocked, limiter, raise_alert
 from .passkeys import router as passkeys_router
 from .accounts import ensure_bootstrap_invite, ensure_decoys, router as accounts_router
 from .seed import ensure_honey, seed_if_empty
+from .sweeper import Sweeper
 
 mimetypes.add_type("image/webp", ".webp")  # slim container images do not know .webp
 
@@ -34,10 +35,13 @@ async def lifespan(_app: FastAPI):
     ensure_honey()  # the honey account and decoys exist in every mode
     ensure_decoys()
     ensure_bootstrap_invite()
+    sweeper = Sweeper()
+    sweeper.start()  # accept deadlines, from the database (see sweeper.py)
     if LOAD_DEMO_ON_START:
         from .demo import load_when_ready
         threading.Thread(target=load_when_ready, daemon=True).start()
     yield
+    sweeper.stop()
 
 
 # Interactive API docs are switched off: they would map the whole API surface for an attacker.

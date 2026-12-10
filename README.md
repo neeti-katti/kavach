@@ -69,6 +69,7 @@ cd backend
 | `test_camera.py` | 11 | camera heartbeat gate (45 s), camera alerts and their severities, one alert per minute per session |
 | `test_attacks.py` | 22 | decoy cases and endpoints, honey credentials, wrong-case lock-out, flood, the security admin's tools, audit tampering |
 | `test_rls.py` | 12 | row-level security queried directly as each role, the app role's limits, the decoy probe, superuser refused |
+| `test_deadline.py` | 11 | accept deadline: one escalation and Cyber Cell alert, no survivor details, the queue, late accept, reassignment skipping officers who timed out, auto-reassign, concurrent sweeps, the background sweeper |
 | `test_passkeys.py` | 12 | passkey set-up, sign-in, user verification, wrong origin or person, counter going backwards, lost-device recovery, demo and honey accounts |
 | `test_accounts.py` | 14 | argon2id, staff invites, first security admin, text-message code limits, production seeding, keys from the environment |
 
@@ -81,7 +82,7 @@ npm run test:e2e
 
 They cover the camera gate (blocked, then allowed), the simulated phone blanking the screen, the reveal reason box,
 the printed public copy (PDF text and metadata), the survivor screens in three languages, quick exit, and a staff
-invite from link to passkey set-up and sign-in.
+invite from link to passkey set-up and sign-in, and the supervisor's queue of cases not accepted in time.
 
 ## Deploy
 

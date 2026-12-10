@@ -68,6 +68,10 @@ CASE_YEAR = _int("CASE_YEAR", 2026, 2026)
 # Demo: 2 minutes to accept, 60 seconds per reveal. Real deployment: 2 hours to accept, 30 minutes per reveal.
 ACCEPT_WINDOW_SECONDS = _int("ACCEPT_WINDOW_SECONDS", 120, 7200)
 REVEAL_SECONDS = _int("REVEAL_SECONDS", 60, 1800)
+# The accept-deadline sweeper: how often it looks for overdue cases (0 = only when police screens load), and how long
+# after the deadline a case moves to the next eligible officer on its own (0 = never; the supervisor decides).
+SWEEP_INTERVAL_SECONDS = _int("SWEEP_INTERVAL_SECONDS", 5, 30)
+AUTO_REASSIGN_AFTER_SECONDS = _int("AUTO_REASSIGN_AFTER_SECONDS", 0, 0)
 
 # Password hashing (argon2id). Lower only for tests.
 ARGON2_MEMORY_KIB = _int("ARGON2_MEMORY_KIB", 65536, 65536)

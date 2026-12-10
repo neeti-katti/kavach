@@ -20,6 +20,7 @@ from .config import REVEAL_SECONDS
 from .db import DB, Row, db_dep, now_iso
 from .intake import tokenize
 from .security import note_wrong_case, trip_canary
+from .sweeper import timed_out_officers
 
 router = APIRouter(prefix="/api/police", tags=["police"])
 # Every police endpoint needs a live camera heartbeat from the same session (see camera.py).
@@ -160,6 +161,23 @@ def list_cases(q: str | None = None, user: dict = Depends(police), db: DB = Depe
         args.append(f"%{q.strip().upper()[:40]}%")
     sql += " ORDER BY sealed ASC, urgent DESC, updated_at DESC"
     return [_list_item(db, r) for r in db.execute(sql, args)]
+
+
+@router.get("/queue")
+def not_accepted_queue(user: dict = Depends(supervisor_only), db: DB = Depends(db_dep, scope="function")):
+    """Cases at the supervisor's station that passed their accept deadline and still wait for an officer.
+    Each lists the officers who let it time out, so they are not offered it again."""
+    with db.acting_as("system"):
+        check_escalations(db)
+    rows = db.execute("SELECT * FROM cases WHERE station_id = ? AND escalated = 1 AND accepted_at IS NULL AND status = 'assigned' "
+                      "AND is_canary = 0 ORDER BY urgent DESC, is_child DESC, accept_by", (user["station_id"],)).fetchall()
+    out = []
+    for r in rows:
+        missed = db.execute("SELECT t.officer_id, t.accept_by, u.display_name, u.badge FROM accept_timeouts t "
+                            "JOIN users u ON u.id = t.officer_id WHERE t.case_id = ? ORDER BY t.id", (r["id"],)).fetchall()
+        out.append({**_list_item(db, r), "accept_by": r["accept_by"], "officer": _officer(db, r["assigned_officer_id"]),
+                    "timed_out": [dict(m) for m in missed]})
+    return out
 
 
 @router.get("/officers")
@@ -338,6 +356,8 @@ def reassign(case_id: str, body: Reassign, user: dict = Depends(supervisor_only)
                          (body.officer_id, user["station_id"])).fetchone()
     if not officer:
         raise HTTPException(400, "Choose an officer at your station.")
+    if officer["id"] in timed_out_officers(db, case_id):
+        raise HTTPException(409, "This officer did not accept this case in time. Choose another officer.")
     assign(db, case_id, dict(officer), f"Reassigned by supervisor: {_clean(db, case_id, body.reason)}", actor=user)
     db.execute("UPDATE reveals SET status = 'expired' WHERE case_id = ? AND status IN ('approved','pending')", (case_id,))
     return {"ok": True}

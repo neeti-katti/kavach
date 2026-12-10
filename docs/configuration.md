@@ -34,6 +34,8 @@ Kavach reads every setting from the environment. Nothing secret lives in the rep
 | `STAFF_SESSION_HOURS`, `SURVIVOR_SESSION_HOURS` | `8`, `1` | Session lengths. |
 | `ACCEPT_WINDOW_SECONDS` | `120` demo / `7200` | Time an officer has to accept a case before it escalates. |
 | `REVEAL_SECONDS` | `60` demo / `1800` | How long an approved identity reveal stays open. |
+| `SWEEP_INTERVAL_SECONDS` | `5` demo / `30` | How often the accept-deadline sweeper runs (0 = only when police screens load). |
+| `AUTO_REASSIGN_AFTER_SECONDS` | `0` (off) | How long after a missed deadline a case moves by itself to the next eligible officer at the same station. |
 | `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST` | `65536`, `3` | Password hashing cost. Lower only for tests. |
 | `KAVACH_FRONTEND_DIST` | `frontend/dist` | The built web app the API serves. |
 
@@ -95,6 +97,16 @@ container. After changing `backend/db/init`, run `docker compose down -v` first 
 3. Open `<PUBLIC_URL>/invite/<BOOTSTRAP_TOKEN>` and create the first security admin, then remove `BOOTSTRAP_TOKEN`.
    Or: `python -m app.accounts bootstrap "Full Name"` prints a one-time link.
 4. That admin invites everyone else from Security > Accounts.
+
+## Accept deadline
+
+Every assigned case must be accepted within `ACCEPT_WINDOW_SECONDS`. A sweeper (a background thread, and every police
+screen load) checks the database for overdue cases. Each overdue case is escalated once, even with several servers.
+The miss is recorded, the station supervisor sees the case under Allocation > "Not accepted in time", and the Cyber
+Cell gets a "Case not accepted" alert (high for a child or urgent case; case number and officer only). The officer can
+still accept late until the case is reassigned. Reassignment never offers an officer who already let that case time
+out. With `AUTO_REASSIGN_AFTER_SECONDS` set, the case moves on its own to the next eligible officer at the same station;
+if there is none, it stays in the queue.
 
 ## Passkeys
 

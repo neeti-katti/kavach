@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Baby, Inbox, Siren, UserCheck, Users } from 'lucide-react'
+import { AlarmClock, Baby, Inbox, Siren, UserCheck, UserRoundPlus, Users } from 'lucide-react'
 import { api } from '../../api'
-import { Card, CardHeader, CaseId, CountdownChip, EmptyState, PageHeader, Skeleton, StatusPill, Table } from '../../components/ui'
+import { useToast } from '../../components/toast'
+import { Button, Card, CardHeader, CaseId, CountdownChip, EmptyState, Field, Modal, PageHeader, Skeleton, StatusPill, Table, inputClass } from '../../components/ui'
 import { fmtTime } from './common'
 
 const RULES = [
@@ -10,16 +11,32 @@ const RULES = [
   'Women officers first',
   'For a child survivor, officers trained for child cases first',
   'Fewest open cases, then whoever was assigned longest ago',
-  'Not accepted within 2 minutes (2 hours in real use): escalated to you',
+  'Not accepted within 2 minutes (2 hours in real use): escalated to you, and the Cyber Cell is alerted',
+  'An officer who let a case time out is never offered that case again',
 ]
 
 export default function Allocation() {
+  const toast = useToast()
   const [cases, setCases] = useState(null)
   const [officers, setOfficers] = useState(null)
-  useEffect(() => {
+  const [queue, setQueue] = useState(null)
+  const [pick, setPick] = useState(null) // { case, officerId, reason }
+  const load = useCallback(() => {
     api('/police/cases').then(setCases).catch(() => setCases([]))
     api('/police/officers').then(setOfficers).catch(() => setOfficers([]))
+    api('/police/queue').then(setQueue).catch(() => setQueue([]))
   }, [])
+  useEffect(() => { load() }, [load])
+
+  const eligible = (c) => (officers ?? []).filter((o) => o.on_duty && !o.locked && !c.timed_out.some((m) => m.officer_id === o.id))
+  async function reassign() {
+    try {
+      await api(`/police/cases/${pick.case.id}/reassign`, { method: 'POST', body: { officer_id: Number(pick.officerId), reason: pick.reason } })
+      toast(`${pick.case.id} reassigned.`, 'success')
+      setPick(null)
+      load()
+    } catch (e) { toast(e.message, 'error') }
+  }
 
   const columns = [
     { key: 'id', label: 'Case number', render: (c) => <Link to={`/police/cases/${c.id}`} className="hover:text-gold-soft"><CaseId>{c.id}</CaseId></Link> },
@@ -42,6 +59,23 @@ export default function Allocation() {
       <PageHeader eyebrow="Supervisor" title="Allocation">
         Every complaint at your station, who it went to and why. Open a case to reassign it.
       </PageHeader>
+      {queue?.length > 0 && (
+        <Card className="border-danger/40">
+          <CardHeader icon={AlarmClock} title="Not accepted in time" subtitle="Reassign these now. The officer can still accept until you do." />
+          <Table rows={queue} columns={[
+            { key: 'id', label: 'Case number', render: (c) => <Link to={`/police/cases/${c.id}`} className="hover:text-gold-soft"><CaseId>{c.id}</CaseId></Link> },
+            { key: 'flags', label: '', render: (c) => (
+              <span className="flex gap-2">
+                {c.urgent && <Siren size={16} className="text-[#FFB4B5]" aria-label="Urgent" />}
+                {c.is_child && <Baby size={16} className="text-gold-soft" aria-label="Child survivor" />}
+              </span>
+            ) },
+            { key: 'missed', label: 'Not accepted by', render: (c) => <span className="text-[#FFB4B5]">{c.timed_out.map((m) => m.display_name).join(', ')}</span> },
+            { key: 'due', label: 'Deadline was', render: (c) => <span className="text-faint">{fmtTime(c.accept_by)}</span> },
+            { key: 'act', label: '', render: (c) => <Button size="sm" icon={UserRoundPlus} onClick={() => setPick({ case: c, officerId: '', reason: '' })}>Reassign</Button> },
+          ]} />
+        </Card>
+      )}
       <Card>
         <CardHeader icon={Inbox} title="Station cases" />
         {!cases ? <div className="p-6"><Skeleton className="h-10" /></div> : (
@@ -75,6 +109,23 @@ export default function Allocation() {
             </ol>
           </Card>
       </div>
+      <Modal open={!!pick} title={pick ? `Reassign ${pick.case.id}` : ''} onClose={() => setPick(null)}
+        actions={<><Button variant="ghost" onClick={() => setPick(null)}>Cancel</Button>
+          <Button icon={UserRoundPlus} disabled={!pick?.officerId || (pick?.reason ?? '').trim().length < 10} onClick={reassign}>Reassign</Button></>}>
+        {pick && (
+          <div className="flex flex-col gap-4">
+            <Field label="New officer" id="rq-officer" hint="Officers who let this case time out are not listed.">
+              <select id="rq-officer" className={inputClass} value={pick.officerId} onChange={(e) => setPick({ ...pick, officerId: e.target.value })}>
+                <option value="">Choose…</option>
+                {eligible(pick.case).map((o) => <option key={o.id} value={o.id}>{o.display_name} · {o.open_cases} open{o.gender === 'F' ? ' · woman officer' : ''}{o.child_trained ? ' · child-trained' : ''}</option>)}
+              </select>
+            </Field>
+            <Field label="Reason" id="rq-reason" hint="At least 10 characters. Recorded in the audit log.">
+              <input id="rq-reason" className={inputClass} value={pick.reason} onChange={(e) => setPick({ ...pick, reason: e.target.value })} placeholder="Not accepted in time" />
+            </Field>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }
