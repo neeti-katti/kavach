@@ -54,7 +54,10 @@ export async function startStack({ build = true } = {}) {
   const api = async (path, { method, body, token } = {}) => {
     const headers = { 'Content-Type': 'application/json', 'User-Agent': 'kavach-e2e/1.0' }
     if (token) headers.Authorization = `Bearer ${token}`
-    const res = await fetch(`${base}/api${path}`, { method: method ?? (body ? 'POST' : 'GET'), headers, body: body ? JSON.stringify(body) : undefined })
+    const init = { method: method ?? (body ? 'POST' : 'GET'), headers, body: body ? JSON.stringify(body) : undefined }
+    // One retry on a network error: Node can reuse a keep-alive connection at the moment the server closes it (uvicorn
+    // closes idle connections after 5 s), and the request then fails before reaching the server.
+    const res = await fetch(`${base}/api${path}`, init).catch(() => sleep(200).then(() => fetch(`${base}/api${path}`, init)))
     const data = await res.json().catch(() => null)
     return { status: res.status, data }
   }

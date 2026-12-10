@@ -1,0 +1,101 @@
+# Configuration
+
+Kavach reads every setting from the environment. Nothing secret lives in the repository.
+
+## Two modes
+
+| | Demo mode (`DEMO_MODE=true`) | Real deployment (`DEMO_MODE=false`) |
+|---|---|---|
+| Data | Synthetic stations, staff, survivor and decoys are created; `LOAD_DEMO=true` loads the three-case story | Starts empty. Stations come from a CSV import, staff from invites |
+| Sign-in codes | Shown on screen | Survivors: sent by text message (no provider connected yet, see below). Staff: replaced by passkeys in Phase 6 |
+| Keys | Created as files in `KAVACH_KEYS_DIR` if not set | Must be set; the server will not start without them |
+| Timers | Short (2 min to accept, 60 s reveals) | Real (2 h to accept, 30 min reveals) |
+| Database role that skips row-level security | Warning | Server refuses to start |
+
+`DEMO_MODE` defaults to on only when `DATABASE_URL` is not set (a local run). The older names `KAVACH_DEMO_MODE` and
+`KAVACH_LOAD_DEMO` still work.
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | local Postgres in demo mode | What the API connects as. Use a role that does **not** own the tables (see below). `postgres://` URLs are accepted. |
+| `MIGRATION_DATABASE_URL` | `DATABASE_URL` | The table owner. Runs the migrations at every start-up and grants the app's role what it needs. |
+| `KAVACH_VAULT_KEY` | none | Base64 of 32 random bytes. Encrypts every identity field and file. Lose it and the data is gone; change it and old data cannot be read. |
+| `KAVACH_LOOKUP_KEY` | none | Base64 of 32 random bytes. Keyed hash used to find a survivor by phone number without storing the number. |
+| `PUBLIC_URL` | `http://localhost:5173` | Used to print invite links. |
+| `BOOTSTRAP_TOKEN` | none | At least 24 characters. While no security admin exists, `<PUBLIC_URL>/invite/<token>` creates the first one (valid 24 h). Remove it afterwards. |
+| `INVITE_TTL_HOURS` | `72` | How long a staff invite link works. |
+| `SMS_PROVIDER` | `demo` in demo mode, empty otherwise | Only `demo` exists so far (code shown on screen, demo mode only). |
+| `OTP_SENDS_PER_HOUR` | `5` | Sign-in codes per phone number per hour. |
+| `OTP_TTL_SECONDS`, `OTP_MAX_ATTEMPTS` | `300`, `5` | Code lifetime and wrong tries. |
+| `STAFF_SESSION_HOURS`, `SURVIVOR_SESSION_HOURS` | `8`, `1` | Session lengths. |
+| `ACCEPT_WINDOW_SECONDS` | `120` demo / `7200` | Time an officer has to accept a case before it escalates. |
+| `REVEAL_SECONDS` | `60` demo / `1800` | How long an approved identity reveal stays open. |
+| `ARGON2_MEMORY_KIB`, `ARGON2_TIME_COST` | `65536`, `3` | Password hashing cost. Lower only for tests. |
+| `KAVACH_FRONTEND_DIST` | `frontend/dist` | The built web app the API serves. |
+
+Generate a key:
+
+```bash
+python -c "import os, base64; print(base64.b64encode(os.urandom(32)).decode())"
+```
+
+Keep both keys in a password manager or secret store as well as in the host's settings. A database backup is useless
+without them, and that is the point: store them apart from the backups.
+
+## The database
+
+PostgreSQL 16 or newer. The schema is in `backend/alembic/versions/`; migrations run by themselves at start-up
+(several servers starting at once wait for each other).
+
+**Two roles.** The owner role creates the tables. The app role can read and write rows, but cannot change the schema
+and can only add to the audit log, never edit or delete it. Row-level security (migration 0002) then hides every case
+a person may not see: an officer sees only cases assigned to her, a supervisor only her station's, and the security
+admin no case data at all. The policies bind the owner too, so a single-role setup is still protected, but two roles is
+the intended setup.
+
+### Neon (recommended free host)
+
+1. Create a project (region: Singapore, closest to India). Neon gives you an owner role, e.g. `neondb_owner`.
+2. In the SQL editor, create the app role:
+   ```sql
+   CREATE ROLE kavach_app LOGIN PASSWORD '<a long random password>' NOSUPERUSER NOBYPASSRLS;
+   GRANT CONNECT ON DATABASE neondb TO kavach_app;
+   ```
+3. Set `MIGRATION_DATABASE_URL` to the owner's connection string and `DATABASE_URL` to the same string with
+   `kavach_app` and its password. Keep `?sslmode=require`.
+4. Deploy. The first start creates the tables and grants `kavach_app` its rights.
+
+Render's own free Postgres is deleted after 30 days, so it is not used.
+
+### Local
+
+```bash
+docker compose up -d db
+```
+
+Postgres on port 5433 with the roles `kavach_owner` and `kavach_app`, a `kavach` database for development and
+`kavach_test` for the tests. The passwords in `docker-compose.yml` and `backend/db/init/` exist only in that local
+container. After changing `backend/db/init`, run `docker compose down -v` first (this wipes local data).
+
+## Setting up a real deployment
+
+1. Set `DEMO_MODE=false`, the two database URLs, both keys, `PUBLIC_URL` and `BOOTSTRAP_TOKEN`.
+2. Import the stations (from a shell with the same settings):
+   ```bash
+   cd backend
+   python -m app.accounts import-stations stations.csv
+   ```
+   CSV columns: `id,name,city,city_code,pin_prefixes`, e.g. `BLR-S,Bengaluru South Police Station,Bengaluru,BLR,560;561`.
+   Every station gets a decoy case automatically. Without a shell (Render free), run it from your own machine with the
+   production `DATABASE_URL`, `MIGRATION_DATABASE_URL` and keys set for that one command.
+3. Open `<PUBLIC_URL>/invite/<BOOTSTRAP_TOKEN>` and create the first security admin, then remove `BOOTSTRAP_TOKEN`.
+   Or: `python -m app.accounts bootstrap "Full Name"` prints a one-time link.
+4. That admin invites everyone else from Security > Accounts.
+
+## Not done yet
+
+- **Text messages.** No SMS provider is connected. Outside demo mode survivors are told to call the helpline. Twilio
+  or MSG91 plug into `backend/app/sms.py`; either needs DLT registration of the sender ID and message template in India.
+- **Staff second factor.** Outside demo mode the staff code has nowhere to go until passkeys arrive (Phase 6).

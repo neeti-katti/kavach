@@ -1,6 +1,7 @@
 # Kavach: one container serving the web app and the API.
 #   docker build -t kavach .
-#   docker run -p 8000:8000 kavach        then open http://localhost:8000
+#   docker run -p 8000:8000 -e DATABASE_URL=... -e KAVACH_VAULT_KEY=... -e KAVACH_LOOKUP_KEY=... kavach
+# Settings: docs/configuration.md. Migrations run at start-up.
 
 # 1. Build the web app
 FROM node:22-slim AS web
@@ -15,16 +16,15 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     KAVACH_FRONTEND_DIST=/app/frontend/dist \
-    KAVACH_DEMO_MODE=1 \
-    KAVACH_LOAD_DEMO=1 \
     PORT=8000
 WORKDIR /app/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=web /web/dist /app/frontend/dist
-# Run as an unprivileged user; data and keys are created at start-up (synthetic demo data only).
-RUN useradd --create-home kavach && mkdir -p data keys && chown -R kavach /app
+# Run as an unprivileged user. Data lives in Postgres; keys come from the environment (a keys folder is used only
+# in demo mode when no key is set).
+RUN useradd --create-home kavach && mkdir -p keys && chown -R kavach /app
 USER kavach
 EXPOSE 8000
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

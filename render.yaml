@@ -1,4 +1,5 @@
 # Render blueprint: New > Blueprint > pick this repository. One free web service built from the Dockerfile.
+# The database is Postgres outside Render (Neon free tier; Render's free Postgres expires). See docs/configuration.md.
 services:
   - type: web
     name: kavach
@@ -8,7 +9,17 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     envVars:
-      - key: KAVACH_DEMO_MODE
-        value: "1"
-      - key: KAVACH_LOAD_DEMO
-        value: "1"
+      - key: DEMO_MODE               # public demo: synthetic data, sign-in codes shown on screen
+        value: "true"
+      - key: LOAD_DEMO
+        value: "true"
+      - key: DATABASE_URL            # Neon connection string for the app's role (kavach_app)
+        sync: false
+      - key: MIGRATION_DATABASE_URL  # Neon connection string for the owner role (runs migrations)
+        sync: false
+      - key: KAVACH_VAULT_KEY        # generated once by Render and kept: the database is unreadable without it
+        generateValue: true
+      - key: KAVACH_LOOKUP_KEY
+        generateValue: true
+      - key: PUBLIC_URL
+        value: https://kavach-7d8m.onrender.com

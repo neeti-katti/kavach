@@ -8,14 +8,21 @@ All data in this repository is synthetic. Never load real case files.
 
 ## Run it
 
-Two servers: the API (FastAPI, port 8000) and the web app (React + Vite, port 5173).
+A local Postgres (Docker), the API (FastAPI, port 8000) and the web app (React + Vite, port 5173).
+
+```bash
+docker compose up -d db
+```
 
 ```bash
 cd backend
 python -m venv .venv
-.venv\Scripts\python -m pip install fastapi "uvicorn[standard]" cryptography python-multipart pypdf
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m uvicorn app.main:app --port 8000
 ```
+
+With no `DATABASE_URL` set, the API runs in demo mode against the local Postgres and creates the tables itself.
+Every setting is described in [docs/configuration.md](docs/configuration.md).
 
 ```bash
 cd frontend
@@ -45,7 +52,8 @@ This resets everything and loads three cases:
 
 ## Tests
 
-API suites (each test gets a fresh, throwaway database and keys; `backend/data` and `backend/keys` are never touched):
+API suites (they need the local Postgres from `docker compose up -d db`; they use the `kavach_test` database, wiped at
+the start of each run, and throwaway keys, never `backend/keys`):
 
 ```bash
 cd backend
@@ -60,8 +68,10 @@ cd backend
 | `test_redaction.py` | 16 | name-only vs Kavach scores, the release gate, copy access, supervisor review, blocked copies, the engine on Hindi and Kannada |
 | `test_camera.py` | 11 | camera heartbeat gate (45 s), camera alerts and their severities, one alert per minute per session |
 | `test_attacks.py` | 22 | decoy cases and endpoints, honey credentials, wrong-case lock-out, flood, the security admin's tools, audit tampering |
+| `test_rls.py` | 12 | row-level security queried directly as each role, the app role's limits, the decoy probe, superuser refused |
+| `test_accounts.py` | 14 | argon2id, staff invites, first security admin, text-message code limits, production seeding, keys from the environment |
 
-Browser checks (headless Chrome with a fake camera; builds the web app, then runs the API on a throwaway database):
+Browser checks (headless Chrome with a fake camera; builds the web app, then runs the API on the `kavach_test` database):
 
 ```bash
 cd frontend
@@ -69,7 +79,8 @@ npm run test:e2e
 ```
 
 They cover the camera gate (blocked, then allowed), the simulated phone blanking the screen, the reveal reason box,
-the printed public copy (PDF text and metadata), the survivor screens in three languages, and quick exit.
+the printed public copy (PDF text and metadata), the survivor screens in three languages, quick exit, and a staff
+invite from link to first sign-in.
 
 ## Deploy
 
@@ -77,7 +88,7 @@ The whole project runs as one container: the API serves the built web app.
 
 ```bash
 docker build -t kavach .
-docker run -p 8000:8000 kavach
+docker run -p 8000:8000 -e DEMO_MODE=true -e LOAD_DEMO=true -e DATABASE_URL=... -e MIGRATION_DATABASE_URL=...   -e KAVACH_VAULT_KEY=... -e KAVACH_LOOKUP_KEY=... kavach
 ```
 
 Open http://localhost:8000. The demo story loads by itself on first start.
@@ -86,13 +97,9 @@ Open http://localhost:8000. The demo story loads by itself on first start.
 `render.yaml` creates one web service from the `Dockerfile`. Any Docker host works the same way (Railway, Fly.io,
 Koyeb, a VM); the container listens on `$PORT`.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `KAVACH_DEMO_MODE` | `1` | Show sign-in codes on screen instead of sending SMS. Anyone with the link can sign in as any demo account. |
-| `KAVACH_LOAD_DEMO` | `1` in the container | Load the demo story on start-up when there are no complaints. |
-| `KAVACH_DATA_DIR`, `KAVACH_KEYS_DIR` | inside the container | Point at a persistent disk to keep data across restarts. |
-
-On free hosts the storage resets when the service restarts or sleeps; the demo story reloads by itself.
+The data lives in Postgres outside the container (Neon's free tier; see [docs/configuration.md](docs/configuration.md)
+for the two database roles and every other setting). Render generates the two encryption keys once and keeps them, so
+the data survives redeploys. With `DEMO_MODE=true` anyone with the link can sign in as any demo account.
 
 ## Demo accounts
 
@@ -149,7 +156,8 @@ reports/           phase reports (PDF), screenshots, report tooling
 samples/           synthetic complaint pages for OCR
 ```
 
-Encryption keys live in `backend/keys/` and the database in `backend/data/`; neither is committed.
+The database is Postgres (schema in `backend/alembic/versions/`). Production keys come from the environment; in demo
+mode missing keys are created in `backend/keys/`, which is never committed.
 
 ## Limits
 
@@ -157,7 +165,8 @@ Encryption keys live in `backend/keys/` and the database in `backend/data/`; nei
   and places without recognisable patterns can slip through. Every copy is re-scored, medium risk goes to a supervisor,
   and Kavach never claims zero risk.
 - OCR runs in the browser but downloads its engine and language data from a public CDN; handwriting is weak.
-- Calls, SMS and OTP are simulated. No translation.
+- Calls are simulated. No SMS provider is connected yet: sign-in codes are shown on screen in demo mode, and outside
+  demo mode survivors are sent to the helpline. No translation.
 - The camera guard is a deterrent, not proof: detection runs in the officer's own browser, so a determined insider
   with developer tools could fake it, and a phone held at an odd angle or far away can be missed. The detector model
   downloads from Google's public model storage on first use; on a computer without a GPU each check takes a few
