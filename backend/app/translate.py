@@ -20,6 +20,8 @@ import urllib.request
 from .config import BHASHINI_API_KEY, BHASHINI_CONFIG_URL, BHASHINI_PIPELINE_ID, BHASHINI_USER_ID, TRANSLATION_PROVIDER
 
 CONFIG_URL = BHASHINI_CONFIG_URL
+# Anything but Bhashini's own address (a local stand-in for reviews and tests) is named as such on the case sheet.
+PROVIDER = "Bhashini" if "ulcacontrib.org" in CONFIG_URL or "bhashini.gov.in" in CONFIG_URL else "Bhashini stand-in"
 LANGUAGES = {"hi": "Hindi", "kn": "Kannada"}
 TIMEOUT = 30
 CHUNK = 450              # characters per piece sent; sentences are kept whole where possible

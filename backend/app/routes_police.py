@@ -371,7 +371,7 @@ def translate_case(case_id: str, request: Request, user: dict = Depends(police),
     except translate.TranslationUnavailable as e:
         raise HTTPException(502, str(e)) from e
     sheet["translation"] = {**{k: out.get(k) for k in texts}, "complete": out["complete"], "from": row["language"],
-                            "provider": "Bhashini", "created_at": now_iso()}
+                            "provider": translate.PROVIDER, "created_at": now_iso()}
     db.execute("UPDATE cases SET case_sheet_json = ? WHERE id = ?", (json.dumps(sheet, ensure_ascii=False), case_id))
     audit.log(db, "case_translated", actor=user, case_id=case_id,
               detail=f"provider=bhashini from={row['language']} chars={sum(len(v or '') for v in texts.values())} complete={int(out['complete'])}")

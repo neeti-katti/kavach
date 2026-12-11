@@ -185,6 +185,9 @@ off unless `TRANSLATION_PROVIDER=bhashini` and both Bhashini settings are set.
   Profile, and Generate a key (app name in lower case). The user ID and API key are both shown there.
 - **Terms:** Bhashini's documentation says its API keys are for proof-of-concept use; production use, or charging users,
   needs an agreement with the Bhashini team (contact via the Bhashini site). Arrange this before real use.
+- **Reviewing without keys:** `node e2e/bhashini-standin.mjs` (from `frontend/`) runs the API on port 8000 with
+  translation on, against a stand-in on this machine. The stand-in does not translate: its text starts
+  "[Stand-in, not a translation]", and the case sheet names the provider "Bhashini stand-in".
 - **Not measured:** the adapter follows Bhashini's documented pipeline API and is tested against a stand-in, but has
   not been called against the real service (it needs keys). Translation quality on these complaints is unmeasured.
 

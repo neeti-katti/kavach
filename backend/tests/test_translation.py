@@ -62,7 +62,7 @@ def test_hindi_complaint_is_translated_without_her_identity_leaving_the_server(k
     assert sheet["translation_available"] and sheet["translation"] is None
 
     tr = kv.post(f"/police/cases/{case}/translate", {}, officer, expect=200).json()
-    assert tr["provider"] == "Bhashini" and tr["from"] == "hi" and tr["complete"] is True
+    assert tr["provider"] == translate.PROVIDER == "Bhashini" and tr["from"] == "hi" and tr["complete"] is True
     assert tr["narrative"].startswith("EN: ") and "[SURVIVOR_NAME]" in tr["narrative"] and "[PHONE]" in tr["narrative"]
     assert tr["place"].startswith("EN: ") and tr["accused"].startswith("EN: ")
 
