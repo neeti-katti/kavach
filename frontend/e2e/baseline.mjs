@@ -138,6 +138,41 @@ try {
       assert(annots === 0, `PDF has ${annots} annotations`)
       return `${copy.case_id}, ${text.length} characters of text checked`
     }],
+    ['The camera box can be dragged off a button, stays on screen, is remembered, and its demo link still works', async () => {
+      const box = () => evaluate("(() => { const r = document.querySelector('[data-camera-box]').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height } })()")
+      const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 })
+      const drag = async (dx, dy) => {
+        const b = await box(), x = b.x + 60, y = b.y + 30 // on the camera picture
+        await mouse('mousePressed', x, y)
+        for (let i = 1; i <= 8; i++) await mouse('mouseMoved', x + (dx * i) / 8, y + (dy * i) / 8)
+        await mouse('mouseReleased', x + dx, y + dy)
+        await sleep(100)
+      }
+      const neha = await login('neha.verma')
+      await openAs(base, neha, '/police/cases')
+      await waitFor("!!document.querySelector('[data-camera-box] video')?.videoWidth", 20_000, 'camera box')
+      const home = await box()
+      await drag(300, -250)
+      const moved = await box()
+      assert(Math.abs(moved.x - home.x - 300) < 3 && Math.abs(moved.y - home.y + 250) < 3, `moved by ${moved.x - home.x}, ${moved.y - home.y}`)
+      // What was under the box can be reached again.
+      assert(await evaluate(`!document.elementFromPoint(${home.x + 60}, ${home.y + 30})?.closest('[data-camera-box]')`), 'the old place is still covered')
+      await drag(5000, 5000)
+      const corner = await box()
+      const view = await evaluate('({ w: innerWidth, h: innerHeight })')
+      assert(corner.x + corner.w <= view.w && corner.y + corner.h <= view.h, 'the box left the screen')
+      await chrome.navigate(`${base}/police/copies`)
+      await waitFor("!!document.querySelector('[data-camera-box] video')?.videoWidth", 20_000, 'camera box after a reload')
+      const again = await box()
+      assert(Math.abs(again.x - corner.x) < 2 && Math.abs(again.y - corner.y) < 2, 'its place was not remembered')
+      // The link inside the box is still a click, not a drag.
+      const link = await evaluate("(() => { const r = [...document.querySelectorAll('[data-camera-box] button')].find((b) => b.innerText.includes('Simulate')).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()")
+      await mouse('mousePressed', link.x, link.y)
+      await mouse('mouseReleased', link.x, link.y)
+      await waitFor(`${bodyText}.includes('Screen hidden')`, 3_000, 'simulate link')
+      await waitFor(`!${bodyText}.includes('Screen hidden')`, 10_000, 'screen back')
+      await evaluate("sessionStorage.removeItem('kv_camera_box')")
+    }],
     ['Incomplete form: the officer can only send the copy for review; the supervisor must read it before releasing', async () => {
       const neha = await login('neha.verma')
       const hindi = (await api('/police/cases', { token: neha })).data.find((c) => c.language === 'hi')

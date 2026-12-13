@@ -150,7 +150,8 @@ export default function StaffShell({ area }) {
           </button>
           <UserMenu user={user} onSignOut={handleSignOut} />
         </header>
-        <main className="px-6 py-8 lg:px-10">
+        {/* Police pages leave room at the end so the last button can scroll clear of the camera box. */}
+        <main className={`px-6 pt-8 lg:px-10 ${area === 'police' ? 'pb-36' : 'pb-8'}`}>
           <Outlet />
         </main>
       </div>

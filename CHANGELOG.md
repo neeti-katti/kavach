@@ -1,6 +1,6 @@
 # Changelog
 
-## After v2: release gate
+## After v2: release gate and camera box
 
 - **A copy made from an incomplete form is no longer released on its score alone.** If her form has no father's name,
   mother's name or school/workplace (court copies: the parents' names), the copy goes to a supervisor, with the missing
@@ -10,7 +10,10 @@
 - The demo's Hindi case is now released by SHO Vikram Singh, because its form is incomplete.
 - Copies released before this change stay released; check them by hand if their forms were incomplete.
 - Not covered: a detail spelled differently in her account than in a complete form.
-- Tests: 196 API tests and 17 browser checks. The browser suite now pauses for a minute, because it had come up against
+- **The camera box can be moved** by dragging it (or with the arrow keys on its grip), so it no longer covers buttons.
+  It stays on screen, its place is remembered in that tab, and a double-click puts it back. Police pages also leave
+  room at the end of the page.
+- Tests: 196 API tests and 18 browser checks. The browser suite now pauses for a minute, because it had come up against
   the app's own flood limit.
 
 ## Kavach v2 (branch `kavach-v2`)

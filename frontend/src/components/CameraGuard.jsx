@@ -6,9 +6,9 @@
 // seen or the camera goes off. Video leaves this computer only on a detection: then a still and a clip of about 5 s
 // before to 10 s after go to the Cyber Cell as evidence (evidenceRecorder.js). Without a recent "camera on" the
 // server refuses police data, so blocking the camera hides everything, not just this page.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Camera, CameraOff, EyeOff, LoaderCircle, LogOut, RotateCcw, ScanFace, ShieldCheck, Smartphone, TriangleAlert } from 'lucide-react'
+import { Camera, CameraOff, EyeOff, GripVertical, LoaderCircle, LogOut, RotateCcw, ScanFace, ShieldCheck, Smartphone, TriangleAlert } from 'lucide-react'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { canRecordEvidence, createEvidenceRecorder } from './evidenceRecorder'
@@ -133,10 +133,72 @@ function Blank({ reason, device }) {
   )
 }
 
+// The camera box can be dragged (or moved with the arrow keys) so it never sits on top of a button. It always stays
+// fully on screen, and its place is remembered in this tab. Double-click puts it back in the corner.
+const DOCK_KEY = 'kv_camera_box'
+const EDGE = 8
+const KEY_STEP = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }
+
+function useMovable() {
+  const ref = useRef(null)
+  const grab = useRef(null)
+  const [pos, setPos] = useState(() => {
+    try {
+      const p = JSON.parse(sessionStorage.getItem(DOCK_KEY))
+      return Number.isFinite(p?.x) && Number.isFinite(p?.y) ? p : null
+    } catch { return null }
+  })
+  const place = useCallback((x, y) => {
+    const { offsetWidth: w, offsetHeight: h } = ref.current
+    const keepIn = (v, max) => Math.round(Math.max(EDGE, Math.min(v, max - EDGE)))
+    const p = { x: keepIn(x, window.innerWidth - w), y: keepIn(y, window.innerHeight - h) }
+    setPos((old) => (old && old.x === p.x && old.y === p.y ? old : p))
+  }, [])
+  useEffect(() => {
+    try { if (pos) sessionStorage.setItem(DOCK_KEY, JSON.stringify(pos)); else sessionStorage.removeItem(DOCK_KEY) } catch { /* storage off: not remembered */ }
+  }, [pos])
+  // A smaller window must not leave the box out of reach.
+  useLayoutEffect(() => {
+    if (!pos) return
+    const fit = () => place(pos.x, pos.y)
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [pos, place])
+
+  const end = () => { grab.current = null }
+  return {
+    ref,
+    style: pos ? { left: pos.x, top: pos.y, bottom: 'auto' } : undefined,
+    onPointerDown: (e) => {
+      if (e.button !== 0 || e.target.closest('[data-no-drag]')) return
+      const r = ref.current.getBoundingClientRect()
+      grab.current = { dx: e.clientX - r.left, dy: e.clientY - r.top }
+      ref.current.setPointerCapture(e.pointerId)
+    },
+    onPointerMove: (e) => { if (grab.current) place(e.clientX - grab.current.dx, e.clientY - grab.current.dy) },
+    onPointerUp: end,
+    onPointerCancel: end,
+    onDoubleClick: (e) => { if (!e.target.closest('[data-no-drag]')) setPos(null) },
+    onKeyDown: (e) => {
+      const step = KEY_STEP[e.key]
+      if (!step || !e.target.closest('[data-grip]')) return
+      e.preventDefault()
+      const r = ref.current.getBoundingClientRect()
+      place(r.left + step[0], r.top + step[1])
+    },
+  }
+}
+
 function Dock({ videoRef, detector, alarm, demo, onSimulate }) {
   const label = detector === 'ready' ? 'Device check on' : detector === 'loading' ? 'Starting device check…' : 'Device check unavailable'
+  const movable = useMovable()
   return (
-    <div className="fixed bottom-5 left-5 z-[160] flex items-center gap-3 rounded-2xl border border-line bg-[#150B0D]/95 p-2 pr-4 shadow-[0_10px_30px_-12px_rgba(0,0,0,.8)] backdrop-blur print:hidden lg:left-[292px]">
+    <div {...movable} data-camera-box title="Drag to move. Double-click to put it back."
+      className="fixed bottom-5 left-5 z-[160] flex cursor-grab touch-none items-center gap-3 rounded-2xl border border-line bg-[#150B0D]/95 p-2 pr-4 select-none active:cursor-grabbing shadow-[0_10px_30px_-12px_rgba(0,0,0,.8)] backdrop-blur print:hidden lg:left-[292px]">
+      <button type="button" data-grip aria-label="Move the camera box with the arrow keys" className="-mr-1.5 cursor-grab text-faint hover:text-gold-soft active:cursor-grabbing">
+        <GripVertical size={16} aria-hidden />
+      </button>
       <video ref={videoRef} muted playsInline autoPlay aria-label="Your camera preview"
         className={`h-[60px] w-[80px] rounded-xl bg-black object-cover ring-1 ${alarm ? 'ring-danger' : 'ring-gold/40'}`} style={{ transform: 'scaleX(-1)' }} />
       <div className="text-xs leading-snug">
@@ -147,7 +209,7 @@ function Dock({ videoRef, detector, alarm, demo, onSimulate }) {
           <ScanFace size={13} aria-hidden />{label}
         </p>
         <p className="mt-0.5 text-faint">Evidence is captured if a device is detected</p>
-        {demo && <button type="button" onClick={onSimulate} className="mt-1 text-gold-soft hover:underline">Simulate a phone (demo)</button>}
+        {demo && <button type="button" data-no-drag onClick={onSimulate} className="mt-1 text-gold-soft hover:underline">Simulate a phone (demo)</button>}
       </div>
     </div>
   )
