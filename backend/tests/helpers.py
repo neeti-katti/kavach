@@ -95,6 +95,7 @@ class Kavach:
         self.post(f"/police/cases/{c}/submit-report", {"summary": "Statement recorded with her father present. CCTV from the market "
                   "lane identified the accused, who was arrested on 13 October."}, neha, expect=200)
         copy = self.post(f"/police/cases/{c}/copies", {"profile": "public"}, neha, expect=201).json()
+        self.post(f"/police/copies/{copy['id']}/decide", {"approve": True}, self.staff("vikram.singh"), expect=200)
 
         sql("UPDATE cases SET accept_by = '2026-01-01T00:00:00+00:00' WHERE id = ?", (b,))  # nobody accepted B in time
         self.ids = {"a": a, "b": b, "c": c, "copy_c": copy["id"]}

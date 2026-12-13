@@ -48,7 +48,7 @@ This resets everything and loads three cases:
 |---|---|---|
 | `KV-2026-BLR-0007` | Child, urgent, English | Insp. Kavitha Rao: accepted, statement scheduled |
 | `KV-2026-BLR-0008` | Adult, English | SI Meena Iyer: escalated (not accepted in time) |
-| `KV-2026-DEL-0005` | Adult, Hindi | Insp. Neha Verma: sealed, public copy released |
+| `KV-2026-DEL-0005` | Adult, Hindi | Insp. Neha Verma: sealed, public copy reviewed and released |
 
 ## Tests
 
@@ -65,7 +65,7 @@ cd backend
 |---|---|---|
 | `test_foundation.py` | 13 | sign-in for every role, one-time codes, sessions, role separation, no plaintext identity in the database file, audit chain |
 | `test_police.py` | 30 | allocation, need-to-know views, access isolation, accepting, masked calls, reveals, sealing, supervisor powers, escalation |
-| `test_redaction.py` | 16 | name-only vs Kavach scores, the release gate, copy access, supervisor review, blocked copies, the engine on Hindi and Kannada |
+| `test_redaction.py` | 21 | name-only vs Kavach scores, the release gate, incomplete forms, copy access, supervisor review, blocked copies, the engine on Hindi and Kannada |
 | `test_camera.py` | 11 | camera heartbeat gate (45 s), camera alerts and their severities, one alert per minute per session |
 | `test_evidence.py` | 10 | evidence from a detection, encryption with its own key, Cyber Cell only (others "not found"), one upload per detection, type/length/size checks, upload window, retention and hold (also by the background sweeper), the WebM reader |
 | `test_attacks.py` | 22 | decoy cases and endpoints, honey credentials, wrong-case lock-out, flood, the security admin's tools, audit tampering |
@@ -235,6 +235,16 @@ Be careful with these numbers:
   Devanagari or Kannada handwriting font is available here, so their high scores say nothing about real handwriting.
   For real handwritten pages the Google reader is the better option, where a deployment allows it; it has not been
   measured here (it needs a key and sends pages to Google).
+
+## Release gate
+
+A public copy is released by its officer only if its risk score is 0 to 2 **and** her form has her father's name,
+mother's name and school or workplace (for a court copy, the parents' names). Otherwise a supervisor must open and read
+it first. The score alone is not enough: the re-check runs the same detector as the first pass, so a name that was never
+in the form and that the rules miss scores 0. On the 90 evaluation complaints the score alone cleared every copy that still leaked.
+
+What this does not cover: with a complete form, a detail spelled differently in her account can still be missed and the
+copy released. An independent second detector would be needed for that.
 
 ## Measured
 

@@ -12,6 +12,9 @@ const DECISION = {
   blocked: { label: 'Blocked', tone: 'text-[#FF9C9E]', bar: 'bg-danger' },
 }
 
+/** ["Father's name", "School or workplace"] -> "father's name, school or workplace" */
+export const listWords = (labels) => labels.map((l) => l[0].toLowerCase() + l.slice(1)).join(', ')
+
 export function RiskMeter({ score, decision }) {
   const d = DECISION[decision]
   const pos = Math.min(score, 12) / 12
@@ -134,7 +137,8 @@ export default function RedactionStudio() {
                 <p className="font-semibold text-text">Release gate</p>
                 <p className="text-sm text-muted">
                   {k.decision === 'released' && 'Risk 0–2: this copy can be released now. It is built only from the redacted text, with no hidden layers or metadata.'}
-                  {k.decision === 'needs_review' && 'Risk 3–5: a supervisor must review this copy before it can be released.'}
+                  {k.decision === 'needs_review' && k.missing.length > 0 && `Her form has no ${listWords(k.missing)}. If her account mentions one, Kavach may have missed it, so a supervisor must read this copy first, whatever its score.`}
+                  {k.decision === 'needs_review' && k.missing.length === 0 && 'Risk 3–5: a supervisor must review this copy before it can be released.'}
                   {k.decision === 'blocked' && 'Risk 6 or more: identity would still be exposed. This copy cannot be released.'}
                 </p>
               </div>

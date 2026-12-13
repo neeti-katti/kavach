@@ -1,5 +1,18 @@
 # Changelog
 
+## After v2: release gate
+
+- **A copy made from an incomplete form is no longer released on its score alone.** If her form has no father's name,
+  mother's name or school/workplace (court copies: the parents' names), the copy goes to a supervisor, with the missing
+  details named. Found while evaluating the engine: the re-check uses the same detector as the first pass, so the score
+  cleared every copy that still leaked. `redaction.py` is unchanged; the rule is in `routes_copies.py`.
+- **Supervisors read the copy on the Approvals page.** "Release" appears only after they open it.
+- The demo's Hindi case is now released by SHO Vikram Singh, because its form is incomplete.
+- Copies released before this change stay released; check them by hand if their forms were incomplete.
+- Not covered: a detail spelled differently in her account than in a complete form.
+- Tests: 196 API tests and 17 browser checks. The browser suite now pauses for a minute, because it had come up against
+  the app's own flood limit.
+
 ## Kavach v2 (branch `kavach-v2`)
 
 Seven changes, built in the order 0, 7, 6, 1, 2, 3, 4, 5. Everything earlier still works: the redaction engine and its

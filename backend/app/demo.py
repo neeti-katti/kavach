@@ -91,12 +91,16 @@ def main():
     call(f"/police/cases/{a['id']}/accept", {}, kavitha)
     call(f"/police/cases/{a['id']}/status", {"status": "statement_scheduled"}, kavitha)
 
-    neha = login("neha.verma")  # case C: investigated, sealed, public copy released
+    neha = login("neha.verma")  # case C: investigated, sealed, public copy reviewed and released
     call(f"/police/cases/{c['id']}/accept", {}, neha)
     call(f"/police/cases/{c['id']}/status", {"status": "statement_scheduled"}, neha)
     call(f"/police/cases/{c['id']}/status", {"status": "investigating"}, neha)
     call(f"/police/cases/{c['id']}/submit-report", {"summary": "Statement recorded with her father present. CCTV from the market lane identified the accused, who was arrested on 13 October."}, neha)
-    call(f"/police/cases/{c['id']}/copies", {"profile": "public"}, neha)
+    copy = call(f"/police/cases/{c['id']}/copies", {"profile": "public"}, neha)
+    # Her form has no mother's name or workplace, so the copy waits for a supervisor, who reads and releases it.
+    vikram = login("vikram.singh")
+    call(f"/police/copies/{copy['id']}", token=vikram)
+    call(f"/police/copies/{copy['id']}/decide", {"approve": True}, vikram)
 
     with get_db() as db:  # case B: nobody accepted it in time, so it shows as escalated
         db.execute("UPDATE cases SET accept_by = '2026-01-01T00:00:00+00:00' WHERE id = ?", (b["id"],))

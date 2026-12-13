@@ -18,6 +18,11 @@ router = APIRouter(prefix="/api/police", tags=["copies"])
 
 IDENTITY = ["name", "alias", "father_name", "mother_name", "guardian_name", "phone", "email", "address", "pincode", "school_or_workplace", "age"]
 SECTIONS = [("complaint", "Complaint"), ("place", "Where it happened"), ("accused", "Person responsible"), ("report", "Investigation summary")]
+# Optional form details the engine cannot reliably find on its own. The re-check (layer 5) runs the same detector as the
+# first pass, so a score of 0 says nothing about a name that was never in the form: a person has to read such a copy.
+# A court copy keeps the school or workplace, so only the parents' names count there.
+EXPECTED = {"public": [("father_name", "Father's name"), ("mother_name", "Mother's name"), ("school_or_workplace", "School or workplace")],
+            "court": [("father_name", "Father's name"), ("mother_name", "Mother's name")]}
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
@@ -70,6 +75,17 @@ def _header(row, sheet, station, identity, profile: str, naive: bool, locality: 
             ("Area", station["city"]), ("Survivor", survivor)], []
 
 
+def _missing(identity: dict, profile: str) -> list[str]:
+    """Labels (never values) of the expected details her form does not have."""
+    return [label for field, label in EXPECTED[profile] if len(str(identity.get(field) or "").strip()) < 3]
+
+
+def _gate(total: int, profile: str, findings: list[dict], missing: list[str]) -> str:
+    """The risk-score decision, except that a copy from an incomplete form is never released without a supervisor."""
+    result = decision(total, profile, findings)
+    return "needs_review" if result == "released" and missing else result
+
+
 def _build(db: DB, row: Row, profile: str) -> dict:
     identity, texts, sheet, station, locality = _material(db, row)
     ctx = build_context(identity, locality)
@@ -104,12 +120,13 @@ def _build(db: DB, row: Row, profile: str) -> dict:
         sections.append({"key": key, "label": label, "text": out})
     header, extra = _header(row, sheet, station, identity, profile, False, locality)
     total, findings = score([], residual_kinds + extra)
+    missing = _missing(identity, profile)
     return {
         "profile": profile,
         "naive": {"header": naive_header, "sections": naive_sections, "score": n_total, "findings": n_findings,
                   "decision": decision(n_total, profile, n_findings)},
         "kavach": {"header": header, "sections": sections, "score": total, "findings": findings,
-                   "decision": decision(total, profile, findings), "redactions": sum(applied.values()),
+                   "decision": _gate(total, profile, findings, missing), "missing": missing, "redactions": sum(applied.values()),
                    "applied": [{"layer": k, "label": LAYERS[k], "count": v} for k, v in sorted(applied.items())]},
     }
 
@@ -121,6 +138,7 @@ def _copy_out(db: DB, r: Row, with_body: bool = False) -> dict:
     body = json.loads(r["body"])
     out["findings"] = body.get("findings", [])
     out["applied"] = body.get("applied", [])
+    out["missing"] = body.get("missing", [])
     if with_body and r["status"] != "blocked":  # a blocked copy may still hold identity, so its text is never sent
         out["header"] = body["header"]
         out["sections"] = body["sections"]
@@ -147,13 +165,14 @@ def create_copy(case_id: str, body: CopyRequest, user: dict = Depends(police), d
     row = _load_case(db, case_id, user)
     built = _build(db, row, body.profile)["kavach"]
     status = built["decision"]
-    payload = {"header": built["header"], "sections": built["sections"], "findings": built["findings"], "applied": built["applied"]}
+    payload = {"header": built["header"], "sections": built["sections"], "findings": built["findings"], "applied": built["applied"],
+               "missing": built["missing"]}
     cur = db.execute(
         "INSERT INTO public_copies(case_id, profile, risk_score, status, body, created_by, created_at) VALUES (?,?,?,?,?,?,?) RETURNING id",
         (case_id, body.profile, built["score"], status, json.dumps(payload, ensure_ascii=False), user["id"], now_iso()),
     )
     audit.log(db, {"released": "copy_released", "needs_review": "copy_sent_for_review", "blocked": "copy_blocked"}[status],
-              actor=user, case_id=case_id, detail=f"profile={body.profile} risk={built['score']}")
+              actor=user, case_id=case_id, detail=f"profile={body.profile} risk={built['score']}" + (f" missing={len(built['missing'])}" if built["missing"] else ""))
     return _copy_out(db, db.execute("SELECT * FROM public_copies WHERE id = ?", (cur.lastrowid,)).fetchone())
 
 

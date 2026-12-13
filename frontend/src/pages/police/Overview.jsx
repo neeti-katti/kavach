@@ -22,7 +22,7 @@ const OFFICER_STATS = [
 const SUPERVISOR_STATS = [
   { key: 'open_cases', icon: Inbox, label: 'Open cases', caption: 'At your station', tone: 'coral' },
   { key: 'reveal_approvals', icon: KeyRound, label: 'Reveal approvals', caption: 'Waiting for you', tone: 'gold' },
-  { key: 'copies_to_review', icon: FileText, label: 'Copies to review', caption: 'Medium-risk public copies', tone: 'saffron' },
+  { key: 'copies_to_review', icon: FileText, label: 'Copies to review', caption: 'Read before release', tone: 'saffron' },
   { key: 'escalations', icon: Siren, label: 'Escalations', caption: 'Not accepted in time', tone: 'green' },
 ]
 

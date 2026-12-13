@@ -138,6 +138,26 @@ try {
       assert(annots === 0, `PDF has ${annots} annotations`)
       return `${copy.case_id}, ${text.length} characters of text checked`
     }],
+    ['Incomplete form: the officer can only send the copy for review; the supervisor must read it before releasing', async () => {
+      const neha = await login('neha.verma')
+      const hindi = (await api('/police/cases', { token: neha })).data.find((c) => c.language === 'hi')
+      const button = (label) => `[...document.querySelectorAll('button')].find((b) => b.innerText.trim() === '${label}')`
+      await openAs(base, neha, `/police/cases/${hindi.id}/copy`)
+      await waitFor(`!!${button('Send for supervisor review')}`, 20_000, 'send for review')
+      assert(!(await evaluate(`!!${button('Release public copy')}`)), 'the officer can still release it')
+      assert((await evaluate(bodyText)).includes("Her form has no mother's name, school or workplace"), 'the reason is missing')
+      await evaluate(`${button('Send for supervisor review')}.click()`)
+      await waitFor("location.pathname === '/police/copies'", 10_000, 'copies page')
+      await openAs(base, await login('vikram.singh'), '/police/approvals')
+      await waitFor(`!!${button('Read copy')}`, 20_000, 'read copy')
+      assert(!(await evaluate(`!!${button('Release')}`)), 'Release is offered before the copy was read')
+      await evaluate(`${button('Read copy')}.click()`)
+      await waitFor(`!!${button('Release')} && ${bodyText}.includes('नीली कमीज़')`, 10_000, 'copy text, then Release')
+      const text = await evaluate(bodyText)
+      for (const v of HINDI_IDENTITY) assert(!text.includes(v), `${v} shown to the supervisor`)
+      await evaluate(`${button('Release')}.click()`)
+      await waitFor(`${bodyText}.includes('None waiting')`, 10_000, 'released')
+    }],
     ['Survivor screens switch between English, Hindi and Kannada; neutral tab title', async () => {
       await openAs(base, await survivor(), '/survivor/new')
       const h1 = "document.querySelector('h1')?.innerText"
@@ -246,6 +266,7 @@ try {
       return `view closed ${(closedIn / 1000).toFixed(1)} s after the transfer; reveal #${req.data.id} moved`
     }],
     ['An uploaded photo of a letter is filed without typing in any field: one review screen, then send', async () => {
+      await sleep(60_000) // the checks so far come close to the flood limit (300 requests a minute from one client)
       const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff}pre{margin:70px 90px;white-space:pre-wrap;font:22px/1.55 'Times New Roman'}</style><pre>${LETTER}\n\n${LETTER_2}</pre>`
       await send('Emulation.setDeviceMetricsOverride', { width: 1240, height: 1600, deviceScaleFactor: 1, mobile: false })
       await navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`, 400)

@@ -1,4 +1,4 @@
-"""Redaction suite (16 checks, from the Phase 5 report): name-only redaction vs the six-layer engine, the risk-based
+"""Redaction suite (21 checks): name-only redaction vs the six-layer engine, the risk-based
 release gate, access to copies, the supervisor review path and blocked copies. (The printed-PDF check needs a real
 browser and lives in frontend/e2e.)"""
 import json
@@ -6,6 +6,7 @@ import json
 import pytest
 
 from app.redaction import apply, build_context, detect
+from app.routes_copies import _gate, _missing
 from tests.helpers import ADULT_IDENTITY, CHILD_IDENTITY, HINDI_IDENTITY, sql, user_id
 
 
@@ -36,12 +37,14 @@ def _insert_copy(case_id: str, status: str, score: int, author: str) -> int:
 
 # Pinned to today's demo story. The Phase 5 report shows 24 for the adult case: that was measured on older test data,
 # before Phase 7 rewrote the adult complaint; on the current story the name-only score is 21.
-@pytest.mark.parametrize("case, officer, naive_score", [("a", "kavitha.rao", 45), ("b", "meena.iyer", 21), ("c", "neha.verma", 27)],
+# Only the child's form is complete: the two adults' copies score 0 but still need a supervisor.
+@pytest.mark.parametrize("case, officer, naive_score, gate", [("a", "kavitha.rao", 45, "released"), ("b", "meena.iyer", 21, "needs_review"),
+                                                              ("c", "neha.verma", 27, "needs_review")],
                          ids=["child-bengaluru", "adult-bengaluru", "hindi-delhi"])
-def test_name_only_is_blocked_and_kavach_is_released(story, case, officer, naive_score):
+def test_name_only_is_blocked_and_kavach_scores_zero(story, case, officer, naive_score, gate):
     p = _preview(story, story.staff(officer), story.ids[case]).json()
     assert (p["naive"]["score"], p["naive"]["decision"]) == (naive_score, "blocked")
-    assert (p["kavach"]["score"], p["kavach"]["decision"]) == (0, "released")
+    assert (p["kavach"]["score"], p["kavach"]["decision"]) == (0, gate)
     assert p["kavach"]["redactions"] > 0
 
 
@@ -133,6 +136,65 @@ def test_a_copy_cannot_be_decided_twice(story):
     story.post(f"/police/copies/{copy_id}/decide", {"approve": False}, prakash, expect=200)
     r = story.post(f"/police/copies/{copy_id}/decide", {"approve": True}, prakash, expect=409)
     assert r.json()["detail"] == "This copy is not waiting for review."
+
+
+# ---------- incomplete form ----------
+
+# The father is named only in her account, in a phrasing the rules do not know, and her form leaves him out.
+FATHER = "ಮಂಜುನಾಥ ಗೌಡ"
+INCOMPLETE = {
+    "identity": {"name": "ಕಾವ್ಯ ಗೌಡ", "phone": "9845098450", "address": "14, 2ನೇ ಅಡ್ಡರಸ್ತೆ, ಹೊಸಹಳ್ಳಿ", "pincode": "560041",
+                 "mother_name": "ಸುನೀತಾ ಗೌಡ", "school_or_workplace": "ಸರ್ಕಾರಿ ಪ್ರೌಢ ಶಾಲೆ", "age": 20},
+    "incident": {"date": "2026-11-02", "locality": "ಹೊಸಹಳ್ಳಿ", "pincode": "560041"},
+    "narrative": f"ಒಬ್ಬ ವ್ಯಕ್ತಿ ನನ್ನನ್ನು ಹಿಂಬಾಲಿಸಿದನು. ನನ್ನ ತಂದೆ {FATHER.split()[0]} ಅವರು ಪೊಲೀಸರಿಗೆ ಕರೆ ಮಾಡಿದರು.",
+    "language": "kn",
+}
+
+
+def _file_and_copy(kv, complaint, profile="public"):
+    case_id = kv.post("/survivor/complaints", complaint, kv.survivor(), expect=201).json()["id"]
+    officer = sql("SELECT u.username FROM cases c JOIN users u ON u.id = c.assigned_officer_id WHERE c.id = ?", (case_id,))[0]["username"]
+    token = kv.staff(officer)
+    kv.post(f"/police/cases/{case_id}/accept", {}, token, expect=200)
+    return token, kv.post(f"/police/cases/{case_id}/copies", {"profile": profile}, token, expect=201).json()
+
+
+def test_a_missed_name_scores_zero_but_waits_for_a_supervisor(story):
+    token, created = _file_and_copy(story, INCOMPLETE)
+    assert (created["risk_score"], created["status"], created["missing"]) == (0, "needs_review", ["Father's name"])
+    # This is the failure the rule exists for: the re-check found nothing, yet the name is still there to be read.
+    prakash = story.staff("prakash.reddy")
+    body = story.get(f"/police/copies/{created['id']}", prakash, expect=200).json()
+    assert FATHER.split()[0] in json.dumps(body["sections"], ensure_ascii=False)
+    story.post(f"/police/copies/{created['id']}/decide", {"approve": True}, token, expect=403)
+    assert story.post(f"/police/copies/{created['id']}/decide", {"approve": False}, prakash, expect=200).json()["status"] == "blocked"
+
+
+def test_the_same_complaint_with_a_complete_form_is_released_clean(story):
+    full = {**INCOMPLETE, "identity": {**INCOMPLETE["identity"], "father_name": FATHER}}
+    token, created = _file_and_copy(story, full)
+    assert (created["risk_score"], created["status"], created["missing"]) == (0, "released", [])
+    assert FATHER.split()[0] not in story.get(f"/police/copies/{created['id']}", token, expect=200).text
+
+
+def test_a_blank_or_too_short_detail_counts_as_missing():
+    full = {"father_name": "Ravi", "mother_name": "Asha", "school_or_workplace": "ABC School"}
+    assert _missing(full, "public") == []
+    assert _missing({**full, "father_name": "  "}, "public") == ["Father's name"]
+    assert _missing({**full, "mother_name": "-"}, "public") == ["Mother's name"]
+
+
+def test_a_court_copy_needs_the_parents_names_but_not_the_school(story):
+    assert _missing({"father_name": "Ravi", "mother_name": "Asha"}, "court") == []
+    p = _preview(story, story.staff("meena.iyer"), story.ids["b"], "court").json()["kavach"]
+    assert (p["decision"], p["missing"]) == ("needs_review", ["Father's name"])
+
+
+def test_an_incomplete_form_never_softens_a_block():
+    six = [{"points": 6}]
+    assert _gate(9, "public", six, ["Father's name"]) == "blocked"
+    assert _gate(6, "court", six, ["Father's name"]) == "blocked"
+    assert _gate(4, "public", [{"points": 3}], []) == "needs_review"
 
 
 # ---------- blocked copy ----------

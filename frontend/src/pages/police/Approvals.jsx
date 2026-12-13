@@ -6,6 +6,7 @@ import { TokenText } from '../../components/TokenText'
 import { useToast } from '../../components/toast'
 import { Button, Card, CardHeader, CaseId, EmptyState, PageHeader, Skeleton, StatusPill, Table } from '../../components/ui'
 import { fmtTime } from './common'
+import { CopyDocument, listWords } from './RedactionStudio'
 
 const TONE = { approved: 'ok', pending: 'warn', denied: 'danger', expired: 'neutral' }
 
@@ -14,11 +15,16 @@ export default function Approvals() {
   const [rows, setRows] = useState(null)
   const [busy, setBusy] = useState(null)
   const [copies, setCopies] = useState([])
+  const [opened, setOpened] = useState({}) // copy id -> its text; Release stays off until the copy has been opened
   const load = useCallback(() => {
     api('/police/reveals').then(setRows).catch(() => setRows([]))
     api('/police/copies').then((c) => setCopies(c.filter((x) => x.status === 'needs_review'))).catch(() => setCopies([]))
   }, [])
   useEffect(() => { load() }, [load])
+
+  async function openCopy(c) {
+    try { const full = await api(`/police/copies/${c.id}`); setOpened((o) => ({ ...o, [c.id]: full })) } catch (e) { toast(e.message, 'error') }
+  }
 
   async function decideCopy(c, approve) {
     try {
@@ -66,31 +72,33 @@ export default function Approvals() {
             ]} />
         )}
       </Card>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <Card className="xl:col-span-8">
-          <CardHeader icon={ClipboardCheck} title="Recent decisions and automatic approvals" />
-          <Table rows={decided} empty={<p className="px-6 py-5 text-sm text-faint">None yet.</p>}
-            columns={[...base, { key: 'status', label: 'Status', render: (r) => <StatusPill tone={TONE[r.status]}>{r.status}</StatusPill> },
-              { key: 'at', label: 'Asked', render: (r) => <span className="text-faint">{fmtTime(r.created_at)}</span> }]} />
-        </Card>
-        <Card className="xl:col-span-4">
-          <CardHeader icon={FileText} title="Public copies to review" subtitle="Risk score 3 to 5" />
-          {copies.length === 0 ? <EmptyState icon={FileText} title="None waiting">Medium-risk public copies wait here for your decision.</EmptyState> : (
-            <ul className="flex flex-col gap-2 p-4">
-              {copies.map((c) => (
-                <li key={c.id} className="flex flex-col gap-2 rounded-xl border border-line-soft bg-white/[.02] px-4 py-3">
-                  <span className="flex items-center justify-between"><CaseId>{c.case_id}</CaseId><span className="text-sm text-[#F3C27A]">risk {c.risk_score}</span></span>
-                  <span className="text-xs text-faint">{c.findings.map((f) => f.label).join(', ')}</span>
-                  <span className="flex justify-end gap-2">
-                    <Button size="sm" variant="secondary" icon={X} onClick={() => decideCopy(c, false)}>Block</Button>
-                    <Button size="sm" icon={Check} onClick={() => decideCopy(c, true)}>Release</Button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+      <Card>
+        <CardHeader icon={FileText} title="Public copies to review" subtitle="Read each copy before you release it" />
+        {copies.length === 0 ? <EmptyState icon={FileText} title="None waiting">Copies with a medium risk score, or made from an incomplete form, wait here for your decision.</EmptyState> : (
+          <ul className="flex flex-col gap-2 p-4">
+            {copies.map((c) => (
+              <li key={c.id} className="flex flex-col gap-2 rounded-xl border border-line-soft bg-white/[.02] px-4 py-3">
+                <span className="flex items-center justify-between"><CaseId>{c.case_id}</CaseId><span className="text-sm text-[#F3C27A]">risk {c.risk_score}</span></span>
+                {c.findings.length > 0 && <span className="text-xs text-faint">Still found: {c.findings.map((f) => f.label).join(', ')}</span>}
+                {c.missing.length > 0 && <span className="text-xs text-[#F3C27A]">Not in her form: {listWords(c.missing)}. Look for these in the text; Kavach may have missed them.</span>}
+                {opened[c.id] && <div className="max-h-[32rem] overflow-y-auto"><CopyDocument header={opened[c.id].header} sections={opened[c.id].sections} /></div>}
+                <span className="flex justify-end gap-2">
+                  <Button size="sm" variant="secondary" icon={X} onClick={() => decideCopy(c, false)}>Block</Button>
+                  {opened[c.id]
+                    ? <Button size="sm" icon={Check} onClick={() => decideCopy(c, true)}>Release</Button>
+                    : <Button size="sm" icon={FileText} onClick={() => openCopy(c)}>Read copy</Button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card>
+        <CardHeader icon={ClipboardCheck} title="Recent decisions and automatic approvals" />
+        <Table rows={decided} empty={<p className="px-6 py-5 text-sm text-faint">None yet.</p>}
+          columns={[...base, { key: 'status', label: 'Status', render: (r) => <StatusPill tone={TONE[r.status]}>{r.status}</StatusPill> },
+            { key: 'at', label: 'Asked', render: (r) => <span className="text-faint">{fmtTime(r.created_at)}</span> }]} />
+      </Card>
     </div>
   )
 }
